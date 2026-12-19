@@ -570,14 +570,37 @@ export default {
         return new Response('This download link has expired (24h limit).', { status: 410 })
       }
 
-      if (!env.EXE_DOWNLOAD_URL || env.EXE_DOWNLOAD_URL.includes('YOUR_USER')) {
+      let targetExeUrl = env.EXE_DOWNLOAD_URL || ''
+      const repo = env.GITHUB_REPO || 'Sudharsan-6955/QuickSlip'
+      try {
+        const ghRes = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, {
+          headers: {
+            'User-Agent': 'QuickSlip-License-Worker',
+            Accept: 'application/vnd.github+json',
+          },
+          cf: { cacheTtl: 300, cacheEverything: true },
+        })
+        if (ghRes.ok) {
+          const release = await ghRes.json()
+          const exeAsset = (release.assets || []).find(
+            (a) => typeof a.name === 'string' && a.name.toLowerCase().endsWith('.exe')
+          )
+          if (exeAsset?.browser_download_url) {
+            targetExeUrl = exeAsset.browser_download_url
+          }
+        }
+      } catch {
+        // fallback to env.EXE_DOWNLOAD_URL
+      }
+
+      if (!targetExeUrl || targetExeUrl.includes('YOUR_USER')) {
         return new Response(
           `QuickSlip License ${data.licenseKey} verified! Update EXE_DOWNLOAD_URL in wrangler.toml to your GitHub Releases .exe URL.`,
           { status: 200 }
         )
       }
 
-      return Response.redirect(env.EXE_DOWNLOAD_URL, 302)
+      return Response.redirect(targetExeUrl, 302)
     }
 
     // --------------------------------------------------
