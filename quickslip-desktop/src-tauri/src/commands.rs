@@ -1516,10 +1516,12 @@ pub fn restore_database_from_path(
     }
 
     let mut conn = state.db.lock().map_err(|e| e.to_string())?;
-    let backup = Backup::new(&src, &mut conn).map_err(|e| e.to_string())?;
-    backup
-        .run_to_completion(100, Duration::from_millis(10), None)
-        .map_err(|e| format!("Restore failed: {e}"))?;
+    {
+        let backup = Backup::new(&src, &mut conn).map_err(|e| e.to_string())?;
+        backup
+            .run_to_completion(100, Duration::from_millis(10), None)
+            .map_err(|e| format!("Restore failed: {e}"))?;
+    }
     run_migrations(&conn)?;
     Ok(())
 }
