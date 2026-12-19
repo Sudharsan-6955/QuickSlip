@@ -1,0 +1,15 @@
+name = "quickslip-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+QUICKSLIP_PRICE_PAISE = "200"
+FRONTEND_ORIGINS = "*"
+ALLOW_LOCAL_SANDBOX_PAYMENT = "true"
+EXE_DOWNLOAD_URL = "https://github.com/YOUR_USER/QuickSlip/releases/latest/download/QuickSlip_1.0.0_x64-setup.exe"
+
+# After running `npx wrangler d1 create quickslip-licenses`, paste your database_id below:
+[[d1_databases]]
+binding = "DB"
+database_name = "quickslip-licenses"
+database_id = "a49b9d43-fb82-4fae-ab04-ac4d9bbb5bd5"

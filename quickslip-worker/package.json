@@ -1,0 +1,16 @@
+{
+  "name": "quickslip-worker",
+  "private": true,
+  "version": "1.0.0",
+  "description": "QuickSlip Zero-Sleep Razorpay & 1-Device License Backend (Cloudflare Workers + D1)",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:migrate:local": "wrangler d1 execute quickslip-licenses --local --file=./schema.sql",
+    "db:migrate:remote": "wrangler d1 execute quickslip-licenses --remote --file=./schema.sql"
+  },
+  "devDependencies": {
+    "wrangler": "^3.114.0"
+  }
+}
