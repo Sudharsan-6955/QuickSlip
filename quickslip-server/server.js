@@ -375,6 +375,56 @@ app.post('/api/license/activate', (req, res) => {
 })
 
 // ======================================================
+// RE-DOWNLOAD .EXE FOR ALREADY PAID LICENSE (₹0)
+// ======================================================
+app.post('/api/license/redownload', (req, res) => {
+  const cleanKey = String(req.body?.licenseKey || '').trim().toUpperCase()
+  const cleanPhone = String(req.body?.phone || '').replace(/\D/g, '').slice(-10)
+
+  if (!cleanKey || cleanPhone.length < 10) {
+    return res.status(400).json({
+      success: false,
+      message: 'Enter your License ID and 10-digit registered mobile number.',
+    })
+  }
+
+  const row = db.prepare('SELECT * FROM licenses WHERE licenseKey = ?').get(cleanKey)
+  if (!row) {
+    return res.status(404).json({ success: false, message: 'License ID not found.' })
+  }
+  if (row.status !== 'active') {
+    return res.status(403).json({ success: false, message: 'This License ID is suspended.' })
+  }
+  const storedPhone = String(row.phone || '').replace(/\D/g, '').slice(-10)
+  if (storedPhone !== cleanPhone) {
+    return res.status(403).json({
+      success: false,
+      message: 'Mobile number does not match this License ID.',
+    })
+  }
+
+  const dl = createDownloadToken({
+    licenseKey: row.licenseKey,
+    paymentId: row.razorpayPaymentId,
+  })
+  return res.json({
+    success: true,
+    message: 'License verified! Re-download link is ready.',
+    downloadUrl: `/download?token=${encodeURIComponent(dl.token)}`,
+    expiresAt: dl.expiresAt,
+    registration: {
+      licenseKey: row.licenseKey,
+      ownerName: row.ownerName,
+      shopName: row.shopName,
+      amountInr: Number(row.amountPaise || 200) / 100,
+      razorpayPaymentId: row.razorpayPaymentId,
+      boundShopName: row.boundShopName,
+      isRedownload: true,
+    },
+  })
+})
+
+// ======================================================
 // PROTECTED .EXE DOWNLOAD (24h Signed Token -> GitHub Release / R2)
 // ======================================================
 app.get('/download', (req, res) => {

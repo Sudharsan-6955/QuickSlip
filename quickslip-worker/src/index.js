@@ -468,7 +468,84 @@ export default {
     }
 
     // --------------------------------------------------
-    // 4. PROTECTED .EXE DOWNLOAD REDIRECT
+    // 4. RE-DOWNLOAD .EXE FOR ALREADY PAID LICENSE (₹0)
+    // --------------------------------------------------
+    if (url.pathname === '/api/license/redownload' && request.method === 'POST') {
+      try {
+        const body = await request.json()
+        const cleanKey = String(body?.licenseKey || '').trim().toUpperCase()
+        const cleanPhone = String(body?.phone || '').replace(/\D/g, '').slice(-10)
+
+        if (!cleanKey || cleanPhone.length < 10) {
+          return jsonResponse(
+            { success: false, message: 'Enter your License ID and 10-digit registered mobile number.' },
+            400,
+            cors
+          )
+        }
+
+        const row = await env.DB.prepare('SELECT * FROM licenses WHERE licenseKey = ?')
+          .bind(cleanKey)
+          .first()
+        if (!row) {
+          return jsonResponse(
+            { success: false, message: 'License ID not found. Please check and try again.' },
+            404,
+            cors
+          )
+        }
+        if (row.status !== 'active') {
+          return jsonResponse(
+            { success: false, message: 'This License ID is suspended.' },
+            403,
+            cors
+          )
+        }
+
+        const storedPhone = String(row.phone || '').replace(/\D/g, '').slice(-10)
+        if (storedPhone !== cleanPhone) {
+          return jsonResponse(
+            { success: false, message: 'Mobile number does not match this License ID.' },
+            403,
+            cors
+          )
+        }
+
+        const dl = await createDownloadToken(hmacSecret, {
+          licenseKey: row.licenseKey,
+          paymentId: row.razorpayPaymentId,
+        })
+
+        return jsonResponse(
+          {
+            success: true,
+            message: 'License verified! Re-download link is ready.',
+            downloadUrl: `/download?token=${encodeURIComponent(dl.token)}`,
+            expiresAt: dl.expiresAt,
+            registration: {
+              licenseKey: row.licenseKey,
+              ownerName: row.ownerName,
+              shopName: row.shopName,
+              amountInr: Number(row.amountPaise || 200) / 100,
+              razorpayPaymentId: row.razorpayPaymentId,
+              boundShopName: row.boundShopName,
+              isRedownload: true,
+            },
+          },
+          200,
+          cors
+        )
+      } catch (err) {
+        return jsonResponse(
+          { success: false, message: err.message || 'Unable to verify license.' },
+          500,
+          cors
+        )
+      }
+    }
+
+    // --------------------------------------------------
+    // 5. PROTECTED .EXE DOWNLOAD REDIRECT
     // --------------------------------------------------
     if (url.pathname === '/download' && request.method === 'GET') {
       const token = url.searchParams.get('token') || ''

@@ -3,7 +3,7 @@ import { open, save } from '@tauri-apps/plugin-dialog'
 import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 
-export const APP_VERSION = '1.0.2'
+export const APP_VERSION = '1.0.3'
 
 export const isTauri = () => typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__)
 export const WEBSITE_URL = import.meta.env.VITE_WEBSITE_URL || 'http://localhost:5174'

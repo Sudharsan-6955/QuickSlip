@@ -1,6 +1,6 @@
 [package]
 name = "quickslip-desktop"
-version = "1.0.2"
+version = "1.0.3"
 description = "QuickSlip Desktop POS - Offline SQLite Billing Software"
 authors = ["QuickSlip"]
 edition = "2021"
