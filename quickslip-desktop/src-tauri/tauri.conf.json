@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "QuickSlip",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "identifier": "com.quickslip.pos",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -27,6 +27,7 @@
   },
   "bundle": {
     "active": true,
+    "createUpdaterArtifacts": true,
     "targets": ["nsis"],
     "icon": [
       "icons/32x32.png",
@@ -38,6 +39,14 @@
       "nsis": {
         "installMode": "currentUser"
       }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDEwMDVGNURDNzAxMkUxQjEKUldTeDRSSnczUFVGRU8yQVhmT0ZHa1hscW1tTWtWWXYxRURPTDNEbWhHUm5MUnllL1poVEFHWUcK",
+      "endpoints": [
+        "https://github.com/Sudharsan-6955/QuickSlip/releases/latest/download/latest.json"
+      ]
     }
   }
 }

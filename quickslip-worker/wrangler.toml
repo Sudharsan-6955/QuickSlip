@@ -6,7 +6,7 @@ compatibility_date = "2025-01-01"
 QUICKSLIP_PRICE_PAISE = "200"
 FRONTEND_ORIGINS = "*"
 ALLOW_LOCAL_SANDBOX_PAYMENT = "true"
-EXE_DOWNLOAD_URL = "https://github.com/Sudharsan-6955/QuickSlip/releases/download/v1.0.0/QuickSlip_1.0.0_x64-setup.exe"
+EXE_DOWNLOAD_URL = "https://github.com/Sudharsan-6955/QuickSlip/releases/download/v1.0.1/QuickSlip_1.0.1_x64-setup.exe"
 
 # After running `npx wrangler d1 create quickslip-licenses`, paste your database_id below:
 [[d1_databases]]

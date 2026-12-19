@@ -1,7 +1,7 @@
 {
   "name": "quickslip-desktop",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "QuickSlip Desktop POS — Fast Offline SQLite Billing Application",
   "author": "QuickSlip",
   "type": "module",
@@ -15,6 +15,8 @@
     "@tailwindcss/vite": "^4.1.11",
     "@tauri-apps/api": "^2.5.0",
     "@tauri-apps/plugin-dialog": "^2.2.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "jspdf": "^2.5.2",
     "lucide-react": "^0.511.0",
     "qrcode": "^1.5.4",

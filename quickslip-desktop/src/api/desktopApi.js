@@ -1,5 +1,9 @@
 import { invoke } from '@tauri-apps/api/core'
 import { open, save } from '@tauri-apps/plugin-dialog'
+import { check } from '@tauri-apps/plugin-updater'
+import { relaunch } from '@tauri-apps/plugin-process'
+
+export const APP_VERSION = '1.0.2'
 
 export const isTauri = () => typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__)
 export const WEBSITE_URL = import.meta.env.VITE_WEBSITE_URL || 'http://localhost:5174'
@@ -298,4 +302,36 @@ export const saveAppPreferences = async (prefs) => {
     return merged
   }
   return invoke('save_app_preferences', { prefs: merged })
+}
+
+export const checkForAppUpdate = async () => {
+  if (!isTauri()) {
+    return { available: false, reason: 'browser_preview' }
+  }
+  const update = await check()
+  if (!update) {
+    return { available: false }
+  }
+  return {
+    available: true,
+    version: update.version,
+    notes: update.body || '',
+    downloadAndRestart: async (onProgress) => {
+      let downloaded = 0
+      let contentLength = 0
+      await update.downloadAndInstall((event) => {
+        if (event.event === 'Started') {
+          contentLength = event.data.contentLength || 0
+        } else if (event.event === 'Progress') {
+          downloaded += event.data.chunkLength || 0
+          if (onProgress && contentLength > 0) {
+            onProgress(Math.min(100, Math.round((downloaded / contentLength) * 100)))
+          }
+        } else if (event.event === 'Finished' && onProgress) {
+          onProgress(100)
+        }
+      })
+      await relaunch()
+    },
+  }
 }

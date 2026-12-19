@@ -4,6 +4,7 @@ import {
   HardDrive,
   KeyRound,
   Moon,
+  RefreshCw,
   Save,
   ShieldCheck,
   SlidersHorizontal,
@@ -11,6 +12,7 @@ import {
   Upload,
 } from 'lucide-react'
 import {
+  APP_VERSION,
   backupDatabaseWithDialog,
   getStorageInfo,
   restoreDatabaseWithDialog,
@@ -18,7 +20,16 @@ import {
 } from '../api/desktopApi'
 import { compressImageToDataUrl } from '../utils/format'
 
-export default function SettingsBackupPage({ shop, prefs, onPrefsUpdated, onShopUpdated }) {
+export default function SettingsBackupPage({
+  shop,
+  prefs,
+  updateInfo,
+  onCheckUpdate,
+  onInstallUpdate,
+  updatingPct,
+  onPrefsUpdated,
+  onShopUpdated,
+}) {
   const [storageInfo, setStorageInfo] = useState(null)
   const [form, setForm] = useState({
     shopName: shop.shopName || '',
@@ -36,6 +47,8 @@ export default function SettingsBackupPage({ shop, prefs, onPrefsUpdated, onShop
   })
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
+  const [checkingUpdate, setCheckingUpdate] = useState(false)
+  const [updateMsg, setUpdateMsg] = useState('')
 
   useEffect(() => {
     getStorageInfo().then(setStorageInfo).catch(() => {})
@@ -449,6 +462,55 @@ export default function SettingsBackupPage({ shop, prefs, onPrefsUpdated, onShop
             <Upload className="h-4 w-4 text-blue-700" />
             Restore SQLite Backup (.db)
           </button>
+        </div>
+
+        {/* Software Auto-Updater Card */}
+        <div className="space-y-2.5 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-extrabold text-slate-900">Software Updates</h2>
+            <span className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-700">
+              v{APP_VERSION}
+            </span>
+          </div>
+
+          {updateInfo?.available ? (
+            <button
+              type="button"
+              disabled={updatingPct !== null}
+              onClick={onInstallUpdate}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 py-2.5 text-xs font-bold text-white transition hover:bg-blue-800 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${updatingPct !== null ? 'animate-spin' : ''}`} />
+              {updatingPct !== null
+                ? `Downloading ${updatingPct}%...`
+                : `Restart & Update to v${updateInfo.version}`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={checkingUpdate}
+              onClick={async () => {
+                setCheckingUpdate(true)
+                setUpdateMsg('')
+                try {
+                  const res = await onCheckUpdate()
+                  if (!res?.available) {
+                    setUpdateMsg('You are on the latest version!')
+                  }
+                } catch {
+                  setUpdateMsg('Unable to check updates (offline or no release yet).')
+                } finally {
+                  setCheckingUpdate(false)
+                }
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 bg-slate-50 py-2.5 text-xs font-bold text-slate-700 transition hover:bg-slate-100 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${checkingUpdate ? 'animate-spin' : ''}`} />
+              {checkingUpdate ? 'Checking...' : 'Check for Updates'}
+            </button>
+          )}
+
+          {updateMsg && <p className="text-[11px] font-semibold text-slate-500">{updateMsg}</p>}
         </div>
       </div>
     </div>

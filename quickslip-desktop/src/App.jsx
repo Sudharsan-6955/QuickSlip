@@ -9,13 +9,16 @@ import {
   Moon,
   Package,
   Receipt,
+  RefreshCw,
   Settings,
+  Sparkles,
   Sun,
   Users,
   Zap,
 } from 'lucide-react'
 import {
   DEFAULT_PREFERENCES,
+  checkForAppUpdate,
   getAppPreferences,
   getShopById,
   saveAppPreferences,
@@ -40,6 +43,10 @@ export default function App() {
   const [locked, setLocked] = useState(false)
   const [pinInput, setPinInput] = useState('')
   const [pinError, setPinError] = useState('')
+
+  const [updateInfo, setUpdateInfo] = useState(null)
+  const [updatingPct, setUpdatingPct] = useState(null)
+  const [updateError, setUpdateError] = useState('')
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', prefs.theme === 'dark')
@@ -70,6 +77,15 @@ export default function App() {
       }
     }
     restore()
+
+    const timer = setTimeout(() => {
+      checkForAppUpdate()
+        .then((res) => {
+          if (res?.available) setUpdateInfo(res)
+        })
+        .catch(() => {})
+    }, 2000)
+    return () => clearTimeout(timer)
   }, [])
 
   const handleAuthenticated = ({ shop, user }) => {
@@ -94,6 +110,18 @@ export default function App() {
   const toggleThemeQuick = async () => {
     const nextTheme = prefs.theme === 'dark' ? 'light' : 'dark'
     await handlePrefsUpdated({ ...prefs, theme: nextTheme })
+  }
+
+  const handleInstallUpdate = async () => {
+    if (!updateInfo?.downloadAndRestart) return
+    setUpdateError('')
+    setUpdatingPct(0)
+    try {
+      await updateInfo.downloadAndRestart((pct) => setUpdatingPct(pct))
+    } catch (err) {
+      setUpdatingPct(null)
+      setUpdateError(typeof err === 'string' ? err : err.message || 'Update failed')
+    }
   }
 
   const handleUnlock = async (e) => {
@@ -215,6 +243,29 @@ export default function App() {
         </div>
       </header>
 
+      {updateInfo && (
+        <div className="border-b border-blue-200 bg-blue-50 px-4 py-2 text-xs text-blue-950">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 font-bold">
+              <Sparkles className="h-4 w-4 text-blue-700" />
+              <span>
+                QuickSlip v{updateInfo.version} update is ready!
+                {updateError && <span className="ml-2 text-rose-700">({updateError})</span>}
+              </span>
+            </div>
+            <button
+              type="button"
+              disabled={updatingPct !== null}
+              onClick={handleInstallUpdate}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-blue-800 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${updatingPct !== null ? 'animate-spin' : ''}`} />
+              {updatingPct !== null ? `Downloading ${updatingPct}%...` : 'Download & Restart to Update'}
+            </button>
+          </div>
+        </div>
+      )}
+
       <main className="mx-auto max-w-7xl p-4 sm:p-5">
         {activeTab === 'billing' && (
           <BillingPage shop={session.shop} user={session.user} prefs={prefs} />
@@ -227,6 +278,14 @@ export default function App() {
           <SettingsBackupPage
             shop={session.shop}
             prefs={prefs}
+            updateInfo={updateInfo}
+            onCheckUpdate={async () => {
+              const res = await checkForAppUpdate()
+              if (res?.available) setUpdateInfo(res)
+              return res
+            }}
+            onInstallUpdate={handleInstallUpdate}
+            updatingPct={updatingPct}
             onPrefsUpdated={handlePrefsUpdated}
             onShopUpdated={(updatedShop) => {
               const next = { ...session, shop: updatedShop }
