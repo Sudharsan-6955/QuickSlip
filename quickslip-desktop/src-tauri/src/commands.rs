@@ -1,4 +1,5 @@
 use crate::db::{ensure_daily_backup, open_and_configure, run_migrations, AppState};
+use base64::{engine::general_purpose::STANDARD, Engine as _};
 use chrono::Local;
 use rand::RngCore;
 use rusqlite::{backup::Backup, params, Connection, OptionalExtension};
@@ -9,7 +10,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 use std::time::Duration;
-use tauri::State;
+use tauri::{AppHandle, Manager, State};
 
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
@@ -1611,4 +1612,170 @@ pub async fn seed_demo_workspace(state: State<'_, AppState>) -> Result<AuthRespo
     }
 
     Ok(auth)
+}
+
+// ======================================================
+// WHATSAPP EXTERNAL OPENER, PDF CLIPBOARD & PREFERENCES
+// ======================================================
+#[tauri::command]
+pub fn open_external_url(url: String) -> Result<(), String> {
+    let trimmed = url.trim();
+    if !(trimmed.starts_with("https://")
+        || trimmed.starts_with("http://")
+        || trimmed.starts_with("whatsapp://"))
+    {
+        return Err("Unsupported URL scheme.".to_string());
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        let escaped = trimmed.replace('\'', "''");
+        let mut cmd = Command::new("powershell");
+        cmd.args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            &format!("Start-Process '{escaped}'"),
+        ]);
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        cmd.spawn()
+            .map_err(|e| format!("Failed to open external app: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("External URL opener is configured for Windows.".to_string())
+    }
+}
+
+#[tauri::command]
+pub fn save_and_copy_bill_pdf(
+    app: AppHandle,
+    state: State<AppState>,
+    filename: String,
+    pdf_base64: String,
+) -> Result<String, String> {
+    let clean_name: String = filename
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' || c == '.' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let final_name = if clean_name.to_lowercase().ends_with(".pdf") {
+        clean_name
+    } else {
+        format!("{clean_name}.pdf")
+    };
+
+    let clean_b64 = pdf_base64
+        .split(',')
+        .last()
+        .unwrap_or(&pdf_base64)
+        .trim();
+    let pdf_bytes = STANDARD
+        .decode(clean_b64)
+        .map_err(|e| format!("Invalid PDF data: {e}"))?;
+
+    let base_dir = app
+        .path()
+        .document_dir()
+        .unwrap_or_else(|_| {
+            state
+                .db_path
+                .parent()
+                .map(|p| p.to_path_buf())
+                .unwrap_or_else(|| std::path::PathBuf::from("."))
+        });
+    let bills_dir = base_dir.join("QuickSlip-Bills");
+    fs::create_dir_all(&bills_dir)
+        .map_err(|e| format!("Unable to create QuickSlip-Bills folder: {e}"))?;
+
+    let pdf_path = bills_dir.join(&final_name);
+    fs::write(&pdf_path, &pdf_bytes).map_err(|e| format!("Failed to save PDF file: {e}"))?;
+    let path_str = pdf_path.to_string_lossy().to_string();
+
+    #[cfg(target_os = "windows")]
+    {
+        let escaped = path_str.replace('\'', "''");
+        let mut cmd = Command::new("powershell");
+        cmd.args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            &format!("Set-Clipboard -LiteralPath '{escaped}'"),
+        ]);
+        cmd.creation_flags(0x08000000); // CREATE_NO_WINDOW
+        let output = cmd
+            .output()
+            .map_err(|e| format!("Clipboard command failed: {e}"))?;
+        if !output.status.success() {
+            let err_msg = String::from_utf8_lossy(&output.stderr);
+            return Err(format!("Saved PDF to {path_str}, but clipboard copy failed: {err_msg}"));
+        }
+    }
+
+    Ok(path_str)
+}
+
+#[derive(Serialize, Deserialize, Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct AppPreferences {
+    pub theme: String,
+    pub auto_open_whatsapp: bool,
+    pub auto_open_receipt: bool,
+    pub default_gst: f64,
+    pub pos_beep: bool,
+}
+
+impl Default for AppPreferences {
+    fn default() -> Self {
+        Self {
+            theme: "light".to_string(),
+            auto_open_whatsapp: true,
+            auto_open_receipt: true,
+            default_gst: 0.0,
+            pos_beep: true,
+        }
+    }
+}
+
+#[tauri::command]
+pub fn get_app_preferences(state: State<AppState>) -> Result<AppPreferences, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let raw: Option<String> = conn
+        .query_row(
+            "SELECT value FROM app_settings WHERE key = 'preferences'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+
+    if let Some(json) = raw {
+        if let Ok(parsed) = serde_json::from_str::<AppPreferences>(&json) {
+            return Ok(parsed);
+        }
+    }
+    Ok(AppPreferences::default())
+}
+
+#[tauri::command]
+pub fn save_app_preferences(
+    state: State<AppState>,
+    prefs: AppPreferences,
+) -> Result<AppPreferences, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let json = serde_json::to_string(&prefs).map_err(|e| e.to_string())?;
+    conn.execute(
+        "INSERT INTO app_settings (key, value) VALUES ('preferences', ?1)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![json],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(prefs)
 }

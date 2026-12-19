@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Download, HardDrive, KeyRound, Save, ShieldCheck, Upload } from 'lucide-react'
+import {
+  Download,
+  HardDrive,
+  KeyRound,
+  Moon,
+  Save,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sun,
+  Upload,
+} from 'lucide-react'
 import {
   backupDatabaseWithDialog,
   getStorageInfo,
@@ -8,7 +18,7 @@ import {
 } from '../api/desktopApi'
 import { compressImageToDataUrl } from '../utils/format'
 
-export default function SettingsBackupPage({ shop, onShopUpdated }) {
+export default function SettingsBackupPage({ shop, prefs, onPrefsUpdated, onShopUpdated }) {
   const [storageInfo, setStorageInfo] = useState(null)
   const [form, setForm] = useState({
     shopName: shop.shopName || '',
@@ -41,6 +51,16 @@ export default function SettingsBackupPage({ shop, onShopUpdated }) {
       setTimeout(() => setNotice(''), 2500)
     } catch (err) {
       setError(typeof err === 'string' ? err : err.message || 'Failed to update settings')
+    }
+  }
+
+  const updatePref = async (patch) => {
+    try {
+      await onPrefsUpdated({ ...prefs, ...patch })
+      setNotice('Preference saved!')
+      setTimeout(() => setNotice(''), 1800)
+    } catch (err) {
+      setError(typeof err === 'string' ? err : err.message || 'Failed to save preference')
     }
   }
 
@@ -82,181 +102,307 @@ export default function SettingsBackupPage({ shop, onShopUpdated }) {
 
   return (
     <div className="grid gap-5 lg:grid-cols-12">
-      <form
-        onSubmit={handleSave}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs lg:col-span-8"
-      >
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-          <div>
-            <h1 className="text-lg font-extrabold text-slate-900">Shop &amp; Receipt Settings</h1>
-            <p className="text-xs text-slate-500">
-              Shop Code: <span className="font-mono font-semibold">{shop.shopCode}</span>
-            </p>
+      <div className="space-y-5 lg:col-span-8">
+        {/* Workable App Preferences Card */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+          <div className="mb-4 flex items-center gap-2 border-b border-slate-100 pb-3">
+            <SlidersHorizontal className="h-5 w-5 text-blue-700" />
+            <div>
+              <h2 className="text-base font-extrabold text-slate-900">
+                App &amp; Billing Preferences
+              </h2>
+              <p className="text-xs text-slate-500">
+                Instant toggles saved permanently in local SQLite
+              </p>
+            </div>
           </div>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-800"
-          >
-            <Save className="h-4 w-4" />
-            Save Settings
-          </button>
-        </div>
 
-        {notice && (
-          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-800">
-            {notice}
-          </div>
-        )}
-        {error && (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
-            {error}
-          </div>
-        )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            {/* Dark / Light Theme */}
+            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <div>
+                <div className="text-xs font-extrabold text-slate-900">Appearance Theme</div>
+                <div className="text-[11px] text-slate-500">
+                  {prefs?.theme === 'dark' ? 'Night Dark Mode' : 'Clean Office Light'}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  updatePref({ theme: prefs?.theme === 'dark' ? 'light' : 'dark' })
+                }
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                  prefs?.theme === 'dark'
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'bg-slate-900 text-white'
+                }`}
+              >
+                {prefs?.theme === 'dark' ? (
+                  <>
+                    <Sun className="h-3.5 w-3.5" /> Light
+                  </>
+                ) : (
+                  <>
+                    <Moon className="h-3.5 w-3.5" /> Dark
+                  </>
+                )}
+              </button>
+            </div>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Shop Name *</label>
-            <input
-              type="text"
-              required
-              value={form.shopName}
-              onChange={(e) => setForm({ ...form, shopName: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Owner Name *</label>
-            <input
-              type="text"
-              required
-              value={form.ownerName}
-              onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Primary Phone *</label>
-            <input
-              type="text"
-              required
-              value={form.phone}
-              onChange={(e) => setForm({ ...form, phone: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Secondary Phone</label>
-            <input
-              type="text"
-              value={form.phone2}
-              onChange={(e) => setForm({ ...form, phone2: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">GSTIN</label>
-            <input
-              type="text"
-              value={form.gstNumber}
-              onChange={(e) => setForm({ ...form, gstNumber: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">
-              UPI ID (Auto QR on Bills)
+            {/* Auto Open WhatsApp on PDF Copy */}
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <div className="pr-2">
+                <div className="text-xs font-extrabold text-slate-900">
+                  Auto-Open WhatsApp on PDF
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {prefs?.autoOpenWhatsapp
+                    ? 'Copies PDF & opens WhatsApp chat automatically'
+                    : 'Only copies PDF to clipboard (open manually)'}
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={Boolean(prefs?.autoOpenWhatsapp)}
+                onChange={(e) => updatePref({ autoOpenWhatsapp: e.target.checked })}
+                className="h-4 w-4 accent-blue-700"
+              />
             </label>
-            <input
-              type="text"
-              value={form.upiId}
-              onChange={(e) => setForm({ ...form, upiId: e.target.value })}
-              placeholder="merchant@okaxis"
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Bill Prefix</label>
-            <input
-              type="text"
-              maxLength={6}
-              value={form.billPrefix}
-              onChange={(e) => setForm({ ...form, billPrefix: e.target.value.toUpperCase() })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Default Paper Size</label>
-            <select
-              value={form.defaultPaperSize}
-              onChange={(e) => setForm({ ...form, defaultPaperSize: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600"
-            >
-              <option value="80mm">80mm Thermal</option>
-              <option value="58mm">58mm Thermal</option>
-              <option value="a4">A4 Invoice</option>
-            </select>
+
+            {/* Auto Open Receipt after Save */}
+            <label className="flex cursor-pointer items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <div className="pr-2">
+                <div className="text-xs font-extrabold text-slate-900">
+                  Auto-Open Receipt After Save
+                </div>
+                <div className="text-[11px] text-slate-500">
+                  {prefs?.autoOpenReceipt !== false
+                    ? 'Opens Print / WhatsApp modal after every bill'
+                    : 'Rapid counter mode (use Last Receipt button)'}
+                </div>
+              </div>
+              <input
+                type="checkbox"
+                checked={prefs?.autoOpenReceipt !== false}
+                onChange={(e) => updatePref({ autoOpenReceipt: e.target.checked })}
+                className="h-4 w-4 accent-blue-700"
+              />
+            </label>
+
+            {/* POS Beep + Default GST */}
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+              <label className="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  checked={Boolean(prefs?.posBeep)}
+                  onChange={(e) => updatePref({ posBeep: e.target.checked })}
+                  className="h-4 w-4 accent-blue-700"
+                />
+                <div>
+                  <div className="text-xs font-extrabold text-slate-900">POS Beep</div>
+                  <div className="text-[10px] text-slate-500">On item add</div>
+                </div>
+              </label>
+
+              <div className="flex items-center gap-1.5">
+                <span className="text-[11px] font-bold text-slate-600">Default GST:</span>
+                <select
+                  value={Number(prefs?.defaultGst || 0)}
+                  onChange={(e) => updatePref({ defaultGst: Number(e.target.value) })}
+                  className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold outline-none"
+                >
+                  {[0, 5, 12, 18, 28].map((r) => (
+                    <option key={r} value={r}>
+                      {r}%
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
           </div>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-bold text-slate-600">Shop Address *</label>
-          <textarea
-            rows={2}
-            required
-            value={form.address}
-            onChange={(e) => setForm({ ...form, address: e.target.value })}
-            className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Tagline</label>
-            <input
-              type="text"
-              value={form.tagline}
-              onChange={(e) => setForm({ ...form, tagline: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-slate-600">Receipt Footer</label>
-            <input
-              type="text"
-              value={form.receiptFooter}
-              onChange={(e) => setForm({ ...form, receiptFooter: e.target.value })}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
-            />
-          </div>
-        </div>
-
-        <div className="flex items-center gap-4 pt-2">
-          {form.logo && (
-            <img
-              src={form.logo}
-              alt="Shop logo"
-              className="h-14 w-14 rounded-xl border border-slate-200 object-contain p-1"
-            />
-          )}
-          <label className="cursor-pointer rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">
-            Upload Shop Logo (Stored in Disk SQLite)
-            <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
-          </label>
-          {form.logo && (
+        {/* Shop & Receipt Form */}
+        <form
+          onSubmit={handleSave}
+          className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+        >
+          <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+            <div>
+              <h1 className="text-lg font-extrabold text-slate-900">Shop &amp; Receipt Settings</h1>
+              <p className="text-xs text-slate-500">
+                Shop Code: <span className="font-mono font-semibold">{shop.shopCode}</span>
+              </p>
+            </div>
             <button
-              type="button"
-              onClick={() => setForm({ ...form, logo: '' })}
-              className="text-xs font-bold text-rose-600"
+              type="submit"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-blue-800"
             >
-              Remove Logo
+              <Save className="h-4 w-4" />
+              Save Settings
             </button>
+          </div>
+
+          {notice && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs font-bold text-emerald-800">
+              {notice}
+            </div>
           )}
-        </div>
-      </form>
+          {error && (
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-bold text-rose-700">
+              {error}
+            </div>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">Shop Name *</label>
+              <input
+                type="text"
+                required
+                value={form.shopName}
+                onChange={(e) => setForm({ ...form, shopName: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">Owner Name *</label>
+              <input
+                type="text"
+                required
+                value={form.ownerName}
+                onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">Primary Phone *</label>
+              <input
+                type="text"
+                required
+                value={form.phone}
+                onChange={(e) => setForm({ ...form, phone: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">
+                Secondary Phone
+              </label>
+              <input
+                type="text"
+                value={form.phone2}
+                onChange={(e) => setForm({ ...form, phone2: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">GSTIN</label>
+              <input
+                type="text"
+                value={form.gstNumber}
+                onChange={(e) => setForm({ ...form, gstNumber: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">
+                UPI ID (e.g. name@okaxis — Auto QR)
+              </label>
+              <input
+                type="text"
+                value={form.upiId}
+                onChange={(e) => setForm({ ...form, upiId: e.target.value })}
+                placeholder="merchant@okaxis"
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">Bill Prefix</label>
+              <input
+                type="text"
+                maxLength={6}
+                value={form.billPrefix}
+                onChange={(e) => setForm({ ...form, billPrefix: e.target.value.toUpperCase() })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm uppercase outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">
+                Default Paper Size
+              </label>
+              <select
+                value={form.defaultPaperSize}
+                onChange={(e) => setForm({ ...form, defaultPaperSize: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-blue-600"
+              >
+                <option value="80mm">80mm Thermal</option>
+                <option value="58mm">58mm Thermal</option>
+                <option value="a4">A4 Invoice</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold text-slate-600">Shop Address *</label>
+            <textarea
+              rows={2}
+              required
+              value={form.address}
+              onChange={(e) => setForm({ ...form, address: e.target.value })}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">Tagline</label>
+              <input
+                type="text"
+                value={form.tagline}
+                onChange={(e) => setForm({ ...form, tagline: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-bold text-slate-600">Receipt Footer</label>
+              <input
+                type="text"
+                value={form.receiptFooter}
+                onChange={(e) => setForm({ ...form, receiptFooter: e.target.value })}
+                className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-blue-600"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 pt-2">
+            {form.logo && (
+              <img
+                src={form.logo}
+                alt="Shop logo"
+                className="h-14 w-14 rounded-xl border border-slate-200 object-contain p-1"
+              />
+            )}
+            <label className="cursor-pointer rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 hover:bg-slate-100">
+              Upload Shop Logo (Stored in Disk SQLite)
+              <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+            </label>
+            {form.logo && (
+              <button
+                type="button"
+                onClick={() => setForm({ ...form, logo: '' })}
+                className="text-xs font-bold text-rose-600"
+              >
+                Remove Logo
+              </button>
+            )}
+          </div>
+        </form>
+      </div>
 
       <div className="space-y-4 lg:col-span-4">
-        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-5">
-          <div className="flex items-center gap-2 text-blue-800">
+        <div className="rounded-2xl border border-blue-200 bg-blue-50/70 p-5 dark:bg-slate-800">
+          <div className="flex items-center gap-2 text-blue-800 dark:text-blue-400">
             <KeyRound className="h-5 w-5" />
             <h2 className="text-sm font-extrabold">Hardware-Bound License</h2>
           </div>

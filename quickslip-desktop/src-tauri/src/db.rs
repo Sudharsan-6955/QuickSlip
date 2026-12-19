@@ -154,6 +154,11 @@ pub fn run_migrations(conn: &Connection) -> Result<(), String> {
             FOREIGN KEY (shop_id) REFERENCES shops(id) ON DELETE CASCADE
         );
 
+        CREATE TABLE IF NOT EXISTS app_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+
         CREATE INDEX IF NOT EXISTS idx_users_shop ON users(shop_id);
         CREATE INDEX IF NOT EXISTS idx_products_shop ON products(shop_id, is_active);
         CREATE INDEX IF NOT EXISTS idx_bills_shop_date ON bills(shop_id, bill_date DESC);

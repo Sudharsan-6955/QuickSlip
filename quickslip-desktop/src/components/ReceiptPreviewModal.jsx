@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { MessageCircle, Printer, X } from 'lucide-react'
+import { CheckCircle2, ExternalLink, FileText, MessageCircle, Printer, X } from 'lucide-react'
+import { openExternalUrl, saveAndCopyBillPdf } from '../api/desktopApi'
 import { buildUpiUri, buildWhatsAppShareUrl, formatINR } from '../utils/format'
+import { buildReceiptPdfDataUri } from '../utils/pdfReceipt'
 
-export default function ReceiptPreviewModal({ bill, shop, onClose }) {
+export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
   const [paperSize, setPaperSize] = useState(shop?.defaultPaperSize || '80mm')
   const [qrDataUrl, setQrDataUrl] = useState('')
+  const [pdfWorking, setPdfWorking] = useState(false)
+  const [clipNotice, setClipNotice] = useState(null) // { path, waUrl }
+  const [clipError, setClipError] = useState('')
 
   const payableAmount = Number(bill?.balanceDue) > 0 ? bill.balanceDue : bill?.total
 
@@ -42,12 +47,38 @@ export default function ReceiptPreviewModal({ bill, shop, onClose }) {
       ? 'paper-a4 w-full max-w-[740px] text-sm'
       : 'paper-80 w-[330px] text-xs'
 
-  const whatsAppHref = buildWhatsAppShareUrl({ shop, bill })
+  const whatsAppTextHref = buildWhatsAppShareUrl({ shop, bill })
+  const digits = String(bill.customerPhone || '').replace(/\D/g, '')
+  const phoneWithCode =
+    digits.length === 10 ? `91${digits}` : digits.length >= 11 ? digits : ''
+  const waChatUrl = phoneWithCode
+    ? `https://wa.me/${phoneWithCode}`
+    : 'https://wa.me/'
+
+  const handleWhatsAppPdf = async () => {
+    setClipError('')
+    setClipNotice(null)
+    setPdfWorking(true)
+    try {
+      const pdfDataUri = buildReceiptPdfDataUri({ bill, shop, paperSize, qrDataUrl })
+      const fileName = `${bill.billCode || `Bill-${bill.billNumber}`}.pdf`
+      const savedPath = await saveAndCopyBillPdf(fileName, pdfDataUri)
+      setClipNotice({ path: savedPath, waUrl: waChatUrl })
+
+      if (prefs?.autoOpenWhatsapp) {
+        await openExternalUrl(waChatUrl)
+      }
+    } catch (err) {
+      setClipError(typeof err === 'string' ? err : err.message || 'Could not generate PDF')
+    } finally {
+      setPdfWorking(false)
+    }
+  }
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-xs">
       <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        {/* Clean Office Toolbar */}
+        {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 text-slate-900">
           <div className="flex items-center gap-3">
             <span className="font-mono text-sm font-bold text-slate-900">
@@ -71,16 +102,24 @@ export default function ReceiptPreviewModal({ bill, shop, onClose }) {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <a
-              href={whatsAppHref}
-              target="_blank"
-              rel="noreferrer"
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              disabled={pdfWorking}
+              onClick={handleWhatsAppPdf}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <FileText className="h-4 w-4" />
+              {pdfWorking ? 'Preparing PDF...' : 'WhatsApp PDF'}
+            </button>
+            <button
+              type="button"
+              onClick={() => openExternalUrl(whatsAppTextHref)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
             >
               <MessageCircle className="h-4 w-4" />
-              WhatsApp
-            </a>
+              WhatsApp Text
+            </button>
             <button
               type="button"
               onClick={() => window.print()}
@@ -99,6 +138,41 @@ export default function ReceiptPreviewModal({ bill, shop, onClose }) {
             </button>
           </div>
         </div>
+
+        {/* Clipboard / WhatsApp Note Banner */}
+        {clipNotice && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs text-emerald-900">
+            <div className="flex items-start gap-2">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+              <div>
+                <div className="font-extrabold">
+                  PDF Bill copied to Clipboard! Open customer&apos;s WhatsApp chat &amp; press{' '}
+                  <kbd className="rounded border border-emerald-300 bg-white px-1.5 py-0.5 font-mono text-[10px]">
+                    Ctrl + V
+                  </kbd>{' '}
+                  to send.
+                </div>
+                <div className="font-mono text-[10px] text-emerald-700">
+                  Saved: {clipNotice.path}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => openExternalUrl(clipNotice.waUrl)}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+            >
+              Open WhatsApp Chat
+              <ExternalLink className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {clipError && (
+          <div className="border-b border-rose-200 bg-rose-50 px-4 py-2 text-xs font-bold text-rose-700">
+            {clipError}
+          </div>
+        )}
 
         {/* Receipt Canvas */}
         <div className="flex-1 overflow-y-auto bg-[#F4F6F9] p-6">

@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -19,6 +21,11 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 
+  html.dark body {
+    background-color: #0b1120;
+    color: #f1f5f9;
+  }
+
   .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
@@ -26,6 +33,50 @@
   .font-mono {
     font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   }
+}
+
+/* Clean Night Dark Mode Overrides (excludes thermal receipt paper so print stays crisp black-on-white) */
+html.dark .bg-\[\#F4F6F9\] {
+  background-color: #0b1120 !important;
+}
+html.dark .bg-white:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  background-color: #111827 !important;
+}
+html.dark .bg-slate-50:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-slate-50\/70:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  background-color: #1e293b !important;
+}
+html.dark .bg-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  background-color: #1e293b !important;
+}
+html.dark .border-slate-200:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-slate-300:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  border-color: #334155 !important;
+}
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1e293b !important;
+}
+html.dark .text-slate-900:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-slate-800:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  color: #f8fafc !important;
+}
+html.dark .text-slate-700:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-slate-600:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  color: #cbd5e1 !important;
+}
+html.dark .text-slate-500:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  color: #94a3b8 !important;
+}
+html.dark input:not(#quickslip-print-area *),
+html.dark select:not(#quickslip-print-area *),
+html.dark textarea:not(#quickslip-print-area *) {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
+html.dark tr.hover\:bg-slate-50:hover {
+  background-color: #1e293b !important;
 }
 
 ::-webkit-scrollbar {
@@ -36,8 +87,8 @@
   background: #cbd5e1;
   border-radius: 9999px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+html.dark ::-webkit-scrollbar-thumb {
+  background: #475569;
 }
 
 @media print {

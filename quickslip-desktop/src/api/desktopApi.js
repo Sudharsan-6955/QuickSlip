@@ -249,3 +249,53 @@ export const restoreDatabaseWithDialog = async () => {
 export const seedDemoWorkspace = async () => {
   return invoke('seed_demo_workspace')
 }
+
+export const openExternalUrl = async (url) => {
+  if (!isTauri()) {
+    window.open(url, '_blank', 'noopener,noreferrer')
+    return
+  }
+  return invoke('open_external_url', { url })
+}
+
+export const saveAndCopyBillPdf = async (filename, pdfBase64) => {
+  if (!isTauri()) {
+    const link = document.createElement('a')
+    link.href = pdfBase64
+    link.download = filename
+    link.click()
+    return `Downloads/${filename} (Browser preview)`
+  }
+  return invoke('save_and_copy_bill_pdf', { filename, pdfBase64 })
+}
+
+export const DEFAULT_PREFERENCES = {
+  theme: 'light',
+  autoOpenWhatsapp: true,
+  autoOpenReceipt: true,
+  defaultGst: 0,
+  posBeep: true,
+}
+
+const PREFS_LOCAL_KEY = 'quickslip_prefs_v1'
+
+export const getAppPreferences = async () => {
+  if (!isTauri()) {
+    try {
+      const raw = localStorage.getItem(PREFS_LOCAL_KEY)
+      return raw ? { ...DEFAULT_PREFERENCES, ...JSON.parse(raw) } : DEFAULT_PREFERENCES
+    } catch {
+      return DEFAULT_PREFERENCES
+    }
+  }
+  return invoke('get_app_preferences')
+}
+
+export const saveAppPreferences = async (prefs) => {
+  const merged = { ...DEFAULT_PREFERENCES, ...prefs }
+  if (!isTauri()) {
+    localStorage.setItem(PREFS_LOCAL_KEY, JSON.stringify(merged))
+    return merged
+  }
+  return invoke('save_app_preferences', { prefs: merged })
+}

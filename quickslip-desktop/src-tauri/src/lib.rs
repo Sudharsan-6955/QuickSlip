@@ -43,6 +43,10 @@ pub fn run() {
             commands::backup_database_to_path,
             commands::restore_database_from_path,
             commands::seed_demo_workspace,
+            commands::open_external_url,
+            commands::save_and_copy_bill_pdf,
+            commands::get_app_preferences,
+            commands::save_app_preferences,
         ])
         .run(tauri::generate_context!())
         .expect("error while running QuickSlip Desktop");

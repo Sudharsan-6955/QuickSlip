@@ -6,13 +6,21 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Moon,
   Package,
   Receipt,
   Settings,
+  Sun,
   Users,
   Zap,
 } from 'lucide-react'
-import { getShopById, verifyQuickPin } from './api/desktopApi'
+import {
+  DEFAULT_PREFERENCES,
+  getAppPreferences,
+  getShopById,
+  saveAppPreferences,
+  verifyQuickPin,
+} from './api/desktopApi'
 import AuthPage from './pages/AuthPage'
 import BillingPage from './pages/BillingPage'
 import ProductsPage from './pages/ProductsPage'
@@ -25,6 +33,7 @@ const SESSION_KEY = 'quickslip_desktop_session_v1'
 
 export default function App() {
   const [session, setSession] = useState(null)
+  const [prefs, setPrefs] = useState(DEFAULT_PREFERENCES)
   const [booting, setBooting] = useState(true)
   const [activeTab, setActiveTab] = useState('billing')
 
@@ -33,11 +42,20 @@ export default function App() {
   const [pinError, setPinError] = useState('')
 
   useEffect(() => {
+    document.documentElement.classList.toggle('dark', prefs.theme === 'dark')
+  }, [prefs.theme])
+
+  useEffect(() => {
     const restore = async () => {
       try {
-        const raw = localStorage.getItem(SESSION_KEY)
-        if (raw) {
-          const parsed = JSON.parse(raw)
+        const [loadedPrefs, rawSession] = await Promise.all([
+          getAppPreferences().catch(() => DEFAULT_PREFERENCES),
+          Promise.resolve(localStorage.getItem(SESSION_KEY)),
+        ])
+        setPrefs({ ...DEFAULT_PREFERENCES, ...loadedPrefs })
+
+        if (rawSession) {
+          const parsed = JSON.parse(rawSession)
           if (parsed?.shop?.id && parsed?.user?.id) {
             const latestShop = await getShopById(parsed.shop.id)
             if (latestShop) {
@@ -65,6 +83,17 @@ export default function App() {
   const handleLogout = () => {
     setSession(null)
     localStorage.removeItem(SESSION_KEY)
+  }
+
+  const handlePrefsUpdated = async (nextPrefs) => {
+    const saved = await saveAppPreferences(nextPrefs)
+    setPrefs(saved)
+    return saved
+  }
+
+  const toggleThemeQuick = async () => {
+    const nextTheme = prefs.theme === 'dark' ? 'light' : 'dark'
+    await handlePrefsUpdated({ ...prefs, theme: nextTheme })
   }
 
   const handleUnlock = async (e) => {
@@ -151,10 +180,19 @@ export default function App() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700">
+            <span className="hidden items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 md:inline-flex">
               <HardDrive className="h-3.5 w-3.5" />
               Disk SQLite
             </span>
+
+            <button
+              type="button"
+              onClick={toggleThemeQuick}
+              className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+              title={prefs.theme === 'dark' ? 'Switch to Office Light Mode' : 'Switch to Dark Mode'}
+            >
+              {prefs.theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+            </button>
 
             <button
               type="button"
@@ -178,14 +216,18 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-7xl p-4 sm:p-5">
-        {activeTab === 'billing' && <BillingPage shop={session.shop} user={session.user} />}
+        {activeTab === 'billing' && (
+          <BillingPage shop={session.shop} user={session.user} prefs={prefs} />
+        )}
         {activeTab === 'products' && <ProductsPage shop={session.shop} isAdmin={isAdmin} />}
-        {activeTab === 'history' && isAdmin && <HistoryPage shop={session.shop} />}
+        {activeTab === 'history' && isAdmin && <HistoryPage shop={session.shop} prefs={prefs} />}
         {activeTab === 'reports' && isAdmin && <ReportsPage shop={session.shop} />}
         {activeTab === 'staff' && isAdmin && <StaffPage shop={session.shop} />}
         {activeTab === 'settings' && isAdmin && (
           <SettingsBackupPage
             shop={session.shop}
+            prefs={prefs}
+            onPrefsUpdated={handlePrefsUpdated}
             onShopUpdated={(updatedShop) => {
               const next = { ...session, shop: updatedShop }
               setSession(next)

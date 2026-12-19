@@ -21,9 +21,10 @@ import {
   saveHeldBill,
 } from '../api/desktopApi'
 import { formatINR, getTodayDate } from '../utils/format'
+import { playPosBeep } from '../utils/beep'
 import ReceiptPreviewModal from '../components/ReceiptPreviewModal'
 
-export default function BillingPage({ shop, user }) {
+export default function BillingPage({ shop, user, prefs }) {
   const [products, setProducts] = useState([])
   const [heldBills, setHeldBills] = useState([])
   const [nextNumber, setNextNumber] = useState(1)
@@ -35,14 +36,21 @@ export default function BillingPage({ shop, user }) {
   const [customerPhone, setCustomerPhone] = useState('')
   const [discount, setDiscount] = useState(0)
   const [discountType, setDiscountType] = useState('flat')
-  const [tax, setTax] = useState(0)
+  const [tax, setTax] = useState(Number(prefs?.defaultGst || 0))
   const [paymentMethod, setPaymentMethod] = useState('cash')
   const [advancePaid, setAdvancePaid] = useState('')
 
   const [customItem, setCustomItem] = useState({ name: '', price: '', quantity: 1 })
   const [saving, setSaving] = useState(false)
   const [statusMsg, setStatusMsg] = useState('')
+  const [lastSavedBill, setLastSavedBill] = useState(null)
   const [activeReceipt, setActiveReceipt] = useState(null)
+
+  useEffect(() => {
+    if (cart.length === 0) {
+      setTax(Number(prefs?.defaultGst || 0))
+    }
+  }, [prefs?.defaultGst])
 
   const loadBillingData = async () => {
     const [prods, held, nextNo] = await Promise.all([
@@ -79,6 +87,7 @@ export default function BillingPage({ shop, user }) {
   }, [products, search, selectedCategory])
 
   const addProductToCart = (product) => {
+    if (prefs?.posBeep) playPosBeep()
     setCart((prev) => {
       const idx = prev.findIndex((i) => i.productId === product.id)
       if (idx >= 0) {
@@ -115,6 +124,7 @@ export default function BillingPage({ shop, user }) {
   const handleAddCustomItem = (e) => {
     e.preventDefault()
     if (!customItem.name.trim()) return
+    if (prefs?.posBeep) playPosBeep()
     setCart((prev) => [
       ...prev,
       {
@@ -173,7 +183,7 @@ export default function BillingPage({ shop, user }) {
     setCustomerName('')
     setCustomerPhone('')
     setDiscount(0)
-    setTax(0)
+    setTax(Number(prefs?.defaultGst || 0))
     setAdvancePaid('')
     setPaymentMethod('cash')
   }
@@ -230,7 +240,13 @@ export default function BillingPage({ shop, user }) {
       )
       resetCart()
       await loadBillingData()
-      setActiveReceipt(created)
+      setLastSavedBill(created)
+      if (prefs?.autoOpenReceipt !== false) {
+        setActiveReceipt(created)
+      } else {
+        setStatusMsg(`Saved #${created.billCode || created.billNumber}`)
+        setTimeout(() => setStatusMsg(''), 4000)
+      }
     } finally {
       setSaving(false)
     }
@@ -404,6 +420,15 @@ export default function BillingPage({ shop, user }) {
               <span className="rounded-lg bg-emerald-100 px-2.5 py-1 text-xs font-bold text-emerald-700">
                 {statusMsg}
               </span>
+            )}
+            {lastSavedBill && prefs?.autoOpenReceipt === false && (
+              <button
+                type="button"
+                onClick={() => setActiveReceipt(lastSavedBill)}
+                className="rounded-lg bg-blue-50 px-2.5 py-1 text-xs font-bold text-blue-700 hover:bg-blue-100"
+              >
+                Last Receipt
+              </button>
             )}
             <button
               type="button"
@@ -641,6 +666,7 @@ export default function BillingPage({ shop, user }) {
         <ReceiptPreviewModal
           bill={activeReceipt}
           shop={shop}
+          prefs={prefs}
           onClose={() => setActiveReceipt(null)}
         />
       )}

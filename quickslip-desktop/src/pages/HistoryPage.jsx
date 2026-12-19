@@ -4,7 +4,7 @@ import { getBillsByShop, settleBillBalance, voidBillRecord } from '../api/deskto
 import { formatINR } from '../utils/format'
 import ReceiptPreviewModal from '../components/ReceiptPreviewModal'
 
-export default function HistoryPage({ shop }) {
+export default function HistoryPage({ shop, prefs }) {
   const [bills, setBills] = useState([])
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
@@ -198,6 +198,7 @@ export default function HistoryPage({ shop }) {
         <ReceiptPreviewModal
           bill={selectedBill}
           shop={shop}
+          prefs={prefs}
           onClose={() => setSelectedBill(null)}
         />
       )}

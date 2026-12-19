@@ -1,0 +1,11 @@
+name,category,sku,unit,price,gst,stock
+Airport Pickup Drop Sedan,Cab Service,TRV001,piece,1200,5,
+Outstation Cab Sedan Per Km,Cab Service,TRV002,km,14,5,
+Outstation Innova Crysta Per Km,Cab Service,TRV003,km,20,5,
+Tempo Traveller 12 Seater Day Rent,Cab Service,TRV004,piece,4500,5,
+Domestic Flight Ticket Booking,Ticketing,TRV005,piece,5500,5,
+AC Sleeper Bus Ticket Booking,Ticketing,TRV006,piece,950,5,
+Train Tatkal Ticket Service Charge,Ticketing,TRV007,piece,250,18,
+Ooty Kodaikanal 3D 2N Family Package,Tour Package,TRV008,pack,12500,5,
+Rameswaram Temple 1-Day Tour Package,Tour Package,TRV009,pack,3200,5,
+Driver Night Bata Allowance,Add-on,TRV010,piece,400,0,
