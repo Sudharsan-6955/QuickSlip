@@ -6,9 +6,17 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
   const isA4 = paperSize === 'a4'
   const widthMm = isA4 ? 210 : paperSize === '58mm' ? 58 : 80
   const items = bill?.items || []
+  const hasTaxSplit = Number(bill?.taxAmount || 0) > 0 && Number(bill?.tax || 0) > 0
   const estHeight = isA4
     ? 297
-    : Math.max(135, 95 + items.length * 6.5 + (qrDataUrl ? 34 : 0) + (shop?.logo ? 14 : 0))
+    : Math.max(
+        142,
+        100 +
+          items.length * 6.5 +
+          (hasTaxSplit ? 8 : 0) +
+          (qrDataUrl ? 34 : 0) +
+          (shop?.logo ? 14 : 0)
+      )
 
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -21,7 +29,6 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
   const centerX = widthMm / 2
   let y = isA4 ? 16 : 7
 
-  // Optional Logo
   if (shop?.logo) {
     try {
       const logoSize = isA4 ? 18 : 11
@@ -32,7 +39,6 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
     }
   }
 
-  // Shop Header
   doc.setFont('helvetica', 'bold')
   doc.setFontSize(isA4 ? 16 : paperSize === '58mm' ? 9 : 11)
   doc.text((shop?.shopName || 'QuickSlip Store').toUpperCase(), centerX, y, { align: 'center' })
@@ -63,13 +69,11 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
     y += isA4 ? 4.5 : 3.5
   }
 
-  // Divider
   y += 1
   doc.setDrawColor(160)
   doc.line(margin, y, widthMm - margin, y)
   y += isA4 ? 6 : 4
 
-  // Bill Metadata
   doc.setFontSize(isA4 ? 9.5 : paperSize === '58mm' ? 6.5 : 7.5)
   doc.setFont('helvetica', 'bold')
   doc.text(`Bill: #${bill.billCode || bill.billNumber}`, margin, y)
@@ -97,7 +101,6 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
   doc.line(margin, y, widthMm - margin, y)
   y += isA4 ? 5 : 3.8
 
-  // Table Headers
   const qtyX = widthMm - margin - (isA4 ? 56 : paperSize === '58mm' ? 21 : 28)
   const rateX = widthMm - margin - (isA4 ? 28 : paperSize === '58mm' ? 11 : 14)
   const amtX = widthMm - margin
@@ -111,7 +114,6 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
   doc.line(margin, y, widthMm - margin, y)
   y += isA4 ? 5 : 3.5
 
-  // Items
   doc.setFont('helvetica', 'normal')
   for (const item of items) {
     const maxItemW = qtyX - margin - 4
@@ -127,7 +129,6 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
   doc.line(margin, y, widthMm - margin, y)
   y += isA4 ? 5.5 : 3.8
 
-  // Totals
   const addRow = (label, value, bold = false) => {
     doc.setFont('helvetica', bold ? 'bold' : 'normal')
     doc.text(label, margin, y)
@@ -137,7 +138,14 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
 
   addRow('Subtotal', rs(bill.subtotal))
   if (Number(bill.discount) > 0) addRow('Discount', `-${rs(bill.discount)}`)
-  if (Number(bill.taxAmount) > 0) addRow(`GST (${bill.tax}%)`, rs(bill.taxAmount))
+  if (hasTaxSplit) {
+    const halfRate = (Number(bill.tax) / 2).toFixed(Number(bill.tax) % 2 === 0 ? 0 : 1)
+    const halfAmt = Number(bill.taxAmount) / 2
+    addRow(`CGST (${halfRate}%)`, rs(halfAmt))
+    addRow(`SGST (${halfRate}%)`, rs(halfAmt))
+  } else if (Number(bill.taxAmount) > 0) {
+    addRow(`GST (${bill.tax}%)`, rs(bill.taxAmount))
+  }
 
   doc.setFontSize(isA4 ? 11 : paperSize === '58mm' ? 8 : 9.5)
   addRow('GRAND TOTAL', rs(bill.total), true)
@@ -148,7 +156,6 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
     addRow('BALANCE DUE', rs(bill.balanceDue), true)
   }
 
-  // Embedded UPI QR
   if (qrDataUrl) {
     y += 2
     doc.line(margin, y, widthMm - margin, y)

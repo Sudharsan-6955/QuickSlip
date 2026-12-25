@@ -1218,13 +1218,47 @@ pub fn settle_bill_balance(state: State<AppState>, bill_id: i64) -> Result<(), S
 
 #[tauri::command]
 pub fn void_bill_record(state: State<AppState>, bill_id: i64) -> Result<(), String> {
-    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let mut conn = state.db.lock().map_err(|e| e.to_string())?;
+    let tx = conn.transaction().map_err(|e| e.to_string())?;
     let now = Local::now().to_rfc3339();
-    conn.execute(
+
+    let status: Option<String> = tx
+        .query_row("SELECT status FROM bills WHERE id = ?1", [bill_id], |r| r.get(0))
+        .optional()
+        .map_err(|e| e.to_string())?;
+
+    if status.as_deref() == Some("void") {
+        return Ok(());
+    }
+
+    let mut items_to_restore: Vec<(i64, f64)> = Vec::new();
+    {
+        let mut stmt = tx
+            .prepare("SELECT product_id, quantity FROM bill_items WHERE bill_id = ?1 AND product_id IS NOT NULL")
+            .map_err(|e| e.to_string())?;
+        let rows = stmt
+            .query_map([bill_id], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, f64>(1)?)))
+            .map_err(|e| e.to_string())?;
+        for pair in rows.flatten() {
+            items_to_restore.push(pair);
+        }
+    }
+
+    for (pid, qty) in items_to_restore {
+        tx.execute(
+            "UPDATE products SET stock = stock + ?1, updated_at = ?2 WHERE id = ?3 AND stock IS NOT NULL",
+            params![qty, now, pid],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+
+    tx.execute(
         "UPDATE bills SET status = 'void', updated_at = ?1 WHERE id = ?2",
         params![now, bill_id],
     )
     .map_err(|e| e.to_string())?;
+
+    tx.commit().map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -1778,4 +1812,198 @@ pub fn save_app_preferences(
     )
     .map_err(|e| e.to_string())?;
     Ok(prefs)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LoginHint {
+    pub username: String,
+    pub display_name: String,
+    pub role: String,
+    pub shop_name: String,
+}
+
+#[tauri::command]
+pub fn get_login_hints(state: State<AppState>) -> Result<Vec<LoginHint>, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT u.username, u.display_name, u.role, s.shop_name
+             FROM users u
+             INNER JOIN shops s ON s.id = u.shop_id
+             WHERE u.is_active = 1
+             ORDER BY u.id ASC",
+        )
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map([], |r| {
+            Ok(LoginHint {
+                username: r.get(0)?,
+                display_name: r.get(1)?,
+                role: r.get(2)?,
+                shop_name: r.get(3)?,
+            })
+        })
+        .map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for r in rows {
+        out.push(r.map_err(|e| e.to_string())?);
+    }
+    Ok(out)
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RecoveryResult {
+    pub username: String,
+    pub shop_name: String,
+    pub reset_applied: bool,
+}
+
+#[tauri::command]
+pub fn recover_admin_account(
+    state: State<AppState>,
+    license_key: String,
+    phone: String,
+    new_password: Option<String>,
+    new_pin: Option<String>,
+) -> Result<RecoveryResult, String> {
+    let clean_key = license_key.trim().to_uppercase();
+    let input_digits: String = phone.chars().filter(|c| c.is_ascii_digit()).collect();
+    let input_last10 = if input_digits.len() > 10 {
+        input_digits[input_digits.len() - 10..].to_string()
+    } else {
+        input_digits
+    };
+
+    if clean_key.is_empty() || input_last10.len() < 10 {
+        return Err("Enter your License ID and 10-digit registered mobile number.".to_string());
+    }
+
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let shop_row: Option<(i64, String, String)> = conn
+        .query_row(
+            "SELECT id, shop_name, phone FROM shops WHERE UPPER(license_key) = ?1 LIMIT 1",
+            [&clean_key],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+
+    let Some((shop_id, shop_name, stored_phone)) = shop_row else {
+        return Err("License ID not found on this PC.".to_string());
+    };
+
+    let stored_digits: String = stored_phone.chars().filter(|c| c.is_ascii_digit()).collect();
+    let stored_last10 = if stored_digits.len() > 10 {
+        stored_digits[stored_digits.len() - 10..].to_string()
+    } else {
+        stored_digits
+    };
+
+    if stored_last10 != input_last10 {
+        return Err("Mobile number does not match this shop's registered phone.".to_string());
+    }
+
+    let admin_row: Option<(i64, String)> = conn
+        .query_row(
+            "SELECT id, username FROM users WHERE shop_id = ?1 AND role = 'admin' ORDER BY id ASC LIMIT 1",
+            [shop_id],
+            |r| Ok((r.get(0)?, r.get(1)?)),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+
+    let Some((admin_id, username)) = admin_row else {
+        return Err("Admin account not found for this shop.".to_string());
+    };
+
+    let mut reset_applied = false;
+    if let Some(pass) = new_password.filter(|p| !p.trim().is_empty()) {
+        if pass.len() < 4 {
+            return Err("New password must be at least 4 characters.".to_string());
+        }
+        let now = Local::now().to_rfc3339();
+        let pass_hash = hash_secret(&pass, None);
+        if let Some(pin) = new_pin.filter(|p| p.trim().len() == 4) {
+            let pin_hash = hash_secret(pin.trim(), None);
+            conn.execute(
+                "UPDATE users SET password_hash = ?1, pin_hash = ?2, updated_at = ?3 WHERE id = ?4",
+                params![pass_hash, pin_hash, now, admin_id],
+            )
+            .map_err(|e| e.to_string())?;
+        } else {
+            conn.execute(
+                "UPDATE users SET password_hash = ?1, updated_at = ?2 WHERE id = ?3",
+                params![pass_hash, now, admin_id],
+            )
+            .map_err(|e| e.to_string())?;
+        }
+        reset_applied = true;
+    }
+
+    Ok(RecoveryResult {
+        username,
+        shop_name,
+        reset_applied,
+    })
+}
+
+#[tauri::command]
+pub fn reset_staff_credentials(
+    state: State<AppState>,
+    user_id: i64,
+    new_password: String,
+    new_pin: Option<String>,
+) -> Result<(), String> {
+    if new_password.len() < 4 {
+        return Err("New password must be at least 4 characters.".to_string());
+    }
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let now = Local::now().to_rfc3339();
+    let pass_hash = hash_secret(&new_password, None);
+    if let Some(pin) = new_pin.filter(|p| p.trim().len() == 4) {
+        let pin_hash = hash_secret(pin.trim(), None);
+        conn.execute(
+            "UPDATE users SET password_hash = ?1, pin_hash = ?2, updated_at = ?3 WHERE id = ?4",
+            params![pass_hash, pin_hash, now, user_id],
+        )
+        .map_err(|e| e.to_string())?;
+    } else {
+        conn.execute(
+            "UPDATE users SET password_hash = ?1, updated_at = ?2 WHERE id = ?3",
+            params![pass_hash, now, user_id],
+        )
+        .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub fn open_bills_folder(app: AppHandle, state: State<AppState>) -> Result<(), String> {
+    let base_dir = app.path().document_dir().unwrap_or_else(|_| {
+        state
+            .db_path
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| std::path::PathBuf::from("."))
+    });
+    let bills_dir = base_dir.join("QuickSlip-Bills");
+    fs::create_dir_all(&bills_dir)
+        .map_err(|e| format!("Unable to access QuickSlip-Bills folder: {e}"))?;
+
+    #[cfg(target_os = "windows")]
+    {
+        let dir_str = bills_dir.to_string_lossy().to_string();
+        Command::new("explorer")
+            .arg(&dir_str)
+            .spawn()
+            .map_err(|e| format!("Failed to open folder: {e}"))?;
+        return Ok(());
+    }
+
+    #[cfg(not(target_os = "windows"))]
+    {
+        Err("Open folder is configured for Windows.".to_string())
+    }
 }

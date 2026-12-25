@@ -95,7 +95,7 @@ export default function Download() {
           email: form.email,
           contact: form.phone,
         },
-        theme: { color: '#1D4ED8' },
+        theme: { color: '#EA580C' },
         handler: async (paymentResponse) => {
           try {
             const verifyResp = await fetch(`${API_URL}/api/payment/verify`, {
@@ -169,23 +169,23 @@ export default function Download() {
   const exeDownloadHref = confirmed?.downloadUrl ? `${API_URL}${confirmed.downloadUrl}` : '#'
 
   return (
-    <div className="bg-[#F4F6F9] py-14 text-slate-900">
+    <div className="bg-[#FAF7F2] py-14 text-[#141413]">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12">
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
+          <div className="rounded-3xl border border-[#E9DFD3] bg-white p-6 shadow-sm sm:p-8 lg:col-span-7">
             {!confirmed ? (
               <>
-                <div className="mb-5 flex rounded-xl bg-slate-100 p-1">
+                <div className="mb-5 flex rounded-2xl border border-[#E9DFD3] bg-[#FAF7F2] p-1">
                   <button
                     type="button"
                     onClick={() => {
                       setTab('new')
                       setError('')
                     }}
-                    className={`flex-1 rounded-lg py-2.5 text-xs font-bold transition sm:text-sm ${
+                    className={`flex-1 rounded-xl py-2.5 text-xs font-extrabold transition sm:text-sm ${
                       tab === 'new'
-                        ? 'bg-white text-blue-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#141413] text-white shadow-xs'
+                        : 'text-stone-600 hover:text-[#141413]'
                     }`}
                   >
                     New Shop (Pay ₹2)
@@ -196,10 +196,10 @@ export default function Download() {
                       setTab('redownload')
                       setError('')
                     }}
-                    className={`flex-1 rounded-lg py-2.5 text-xs font-bold transition sm:text-sm ${
+                    className={`flex-1 rounded-xl py-2.5 text-xs font-extrabold transition sm:text-sm ${
                       tab === 'redownload'
-                        ? 'bg-white text-blue-700 shadow-xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#9A6B2F] text-white shadow-xs'
+                        : 'text-stone-600 hover:text-[#141413]'
                     }`}
                   >
                     Already Paid? Re-Download (₹0)
@@ -214,27 +214,27 @@ export default function Download() {
 
                 {tab === 'new' ? (
                   <>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1E8DC] pb-4">
                       <div>
-                        <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-bold text-blue-700">
+                        <span className="rounded-full border border-amber-200 bg-[#FBF5EA] px-3 py-1 text-xs font-bold text-[#9A6B2F]">
                           Windows 10 / 11 Desktop Installer (~4.2 MB)
                         </span>
-                        <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
+                        <h1 className="mt-2 text-2xl font-extrabold text-[#141413]">
                           Register, Pay &amp; Download QuickSlip (.exe)
                         </h1>
                       </div>
-                      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2 text-right">
-                        <div className="text-[10px] font-bold uppercase text-emerald-700">
+                      <div className="rounded-2xl border border-[#2C2621] bg-[#141413] px-4 py-2 text-right text-white">
+                        <div className="text-[10px] font-bold uppercase text-[#D4A359]">
                           1-PC License
                         </div>
-                        <div className="text-xl font-extrabold text-emerald-700">₹2</div>
+                        <div className="text-xl font-extrabold text-[#FB923C]">₹2</div>
                       </div>
                     </div>
 
                     <form onSubmit={handleRegisterAndPay} className="mt-5 space-y-4">
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-700">
+                          <label className="mb-1 block text-xs font-bold text-stone-700">
                             Owner Full Name *
                           </label>
                           <input
@@ -243,11 +243,11 @@ export default function Download() {
                             value={form.ownerName}
                             onChange={(e) => setForm({ ...form, ownerName: e.target.value })}
                             placeholder="e.g. Karthik Raja"
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                            className="w-full rounded-xl border border-[#E5D7C6] px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C]"
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-700">
+                          <label className="mb-1 block text-xs font-bold text-stone-700">
                             Shop / Business Name *
                           </label>
                           <input
@@ -256,14 +256,14 @@ export default function Download() {
                             value={form.shopName}
                             onChange={(e) => setForm({ ...form, shopName: e.target.value })}
                             placeholder="e.g. Kaveri Traders"
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                            className="w-full rounded-xl border border-[#E5D7C6] px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C]"
                           />
                         </div>
                       </div>
 
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-700">
+                          <label className="mb-1 block text-xs font-bold text-stone-700">
                             Email Address *
                           </label>
                           <input
@@ -272,11 +272,11 @@ export default function Download() {
                             value={form.email}
                             onChange={(e) => setForm({ ...form, email: e.target.value })}
                             placeholder="owner@shop.com"
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                            className="w-full rounded-xl border border-[#E5D7C6] px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C]"
                           />
                         </div>
                         <div>
-                          <label className="mb-1 block text-xs font-bold text-slate-700">
+                          <label className="mb-1 block text-xs font-bold text-stone-700">
                             Mobile / WhatsApp *
                           </label>
                           <input
@@ -285,21 +285,22 @@ export default function Download() {
                             value={form.phone}
                             onChange={(e) => setForm({ ...form, phone: e.target.value })}
                             placeholder="9876543210"
-                            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-600/15"
+                            className="w-full rounded-xl border border-[#E5D7C6] px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C]"
                           />
                         </div>
                       </div>
 
-                      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-                        <strong>1-Device &amp; 1-Shop License:</strong> After paying ₹2 via
-                        Razorpay, you get 1 unique License ID &amp; `QuickSlip-Setup.exe`. That
-                        License ID locks permanently to <strong>1 Windows PC &amp; 1 Shop</strong>.
+                      <div className="rounded-xl border border-amber-200 bg-[#FBF5EA] p-3.5 text-xs text-stone-700">
+                        <strong className="text-[#9A6B2F]">1-Device &amp; 1-Shop License:</strong>{' '}
+                        After paying ₹2 via Razorpay, you get 1 unique License ID &amp;{' '}
+                        <code>QuickSlip-Setup.exe</code>. That License ID locks permanently to{' '}
+                        <strong>1 Windows PC &amp; 1 Shop</strong>.
                       </div>
 
                       <button
                         type="submit"
                         disabled={loading}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-blue-700 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-800 disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#EA580C] py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#C2410C] disabled:opacity-60"
                       >
                         <KeyRound className="h-4 w-4" />
                         {loading ? 'Processing Razorpay...' : 'Pay ₹2 & Unlock .exe Download'}
@@ -308,14 +309,14 @@ export default function Download() {
                   </>
                 ) : (
                   <>
-                    <div className="border-b border-slate-100 pb-4">
+                    <div className="border-b border-[#F1E8DC] pb-4">
                       <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
                         Free Re-Download for Existing License Holders
                       </span>
-                      <h1 className="mt-2 text-2xl font-extrabold text-slate-900">
+                      <h1 className="mt-2 text-2xl font-extrabold text-[#141413]">
                         Re-Download QuickSlip (.exe)
                       </h1>
-                      <p className="mt-1 text-xs text-slate-600">
+                      <p className="mt-1 text-xs text-stone-600">
                         Reformatted your PC or updating manually? Enter your existing License ID &amp;
                         registered phone number to get a fresh download link at ₹0.
                       </p>
@@ -323,7 +324,7 @@ export default function Download() {
 
                     <form onSubmit={handleRedownload} className="mt-5 space-y-4">
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                        <label className="mb-1 block text-xs font-bold text-stone-700">
                           Your Existing License ID *
                         </label>
                         <input
@@ -334,12 +335,12 @@ export default function Download() {
                             setReForm({ ...reForm, licenseKey: e.target.value.toUpperCase() })
                           }
                           placeholder="QS-XXXX-XXXX-XXXX"
-                          className="w-full rounded-xl border border-blue-300 bg-blue-50/40 px-3.5 py-2.5 font-mono text-sm font-bold uppercase text-blue-900 outline-none focus:border-blue-600"
+                          className="w-full rounded-xl border border-[#E5D7C6] bg-[#FBF5EA] px-3.5 py-2.5 font-mono text-sm font-bold uppercase text-[#141413] outline-none focus:border-[#EA580C]"
                         />
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-xs font-bold text-slate-700">
+                        <label className="mb-1 block text-xs font-bold text-stone-700">
                           Registered Mobile Number *
                         </label>
                         <input
@@ -348,11 +349,11 @@ export default function Download() {
                           value={reForm.phone}
                           onChange={(e) => setReForm({ ...reForm, phone: e.target.value })}
                           placeholder="9876543210"
-                          className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-blue-600"
+                          className="w-full rounded-xl border border-[#E5D7C6] px-3.5 py-2.5 text-sm outline-none focus:border-[#EA580C]"
                         />
                       </div>
 
-                      <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+                      <div className="rounded-xl border border-[#E9DFD3] bg-[#FAF7F2] p-3.5 text-xs text-stone-600">
                         Note: Re-downloading is ₹0, and your License ID continues to remain locked
                         to your original activated Windows PC &amp; shop.
                       </div>
@@ -360,7 +361,7 @@ export default function Download() {
                       <button
                         type="submit"
                         disabled={loading}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-60"
                       >
                         <RotateCcw className="h-4 w-4" />
                         {loading ? 'Verifying License...' : 'Verify & Unlock Free Re-Download'}
@@ -391,46 +392,46 @@ export default function Download() {
                   </div>
                 </div>
 
-                <div className="rounded-2xl border border-blue-200 bg-blue-50/60 p-5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-blue-700">
+                <div className="rounded-2xl border border-amber-200 bg-[#FBF5EA] p-5">
+                  <div className="text-xs font-bold uppercase tracking-wider text-[#9A6B2F]">
                     Your Unique QuickSlip License ID (1 PC + 1 Shop Only)
                   </div>
-                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-blue-200 bg-white px-4 py-3">
-                    <span className="font-mono text-xl font-extrabold text-slate-900">
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E5D7C6] bg-white px-4 py-3">
+                    <span className="font-mono text-xl font-extrabold text-[#141413]">
                       {confirmed.licenseKey}
                     </span>
                     <button
                       type="button"
                       onClick={copyLicense}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-200"
+                      className="inline-flex items-center gap-1 rounded-lg bg-[#FAF7F2] px-3 py-1.5 text-xs font-bold text-[#141413] hover:bg-[#F5EFE6]"
                     >
                       {copied ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
-                        <Copy className="h-3.5 w-3.5" />
+                        <Copy className="h-3.5 w-3.5 text-[#EA580C]" />
                       )}
                       {copied ? 'Copied' : 'Copy ID'}
                     </button>
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs">
+                <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[#E9DFD3] bg-[#FAF7F2] p-4 text-xs">
                   <div>
-                    <span className="text-slate-500">Shop Name:</span>
-                    <div className="font-bold text-slate-900">{confirmed.shopName}</div>
+                    <span className="text-stone-500">Shop Name:</span>
+                    <div className="font-bold text-[#141413]">{confirmed.shopName}</div>
                   </div>
                   <div>
-                    <span className="text-slate-500">Owner:</span>
-                    <div className="font-bold text-slate-900">{confirmed.ownerName}</div>
+                    <span className="text-stone-500">Owner:</span>
+                    <div className="font-bold text-[#141413]">{confirmed.ownerName}</div>
                   </div>
                   <div>
-                    <span className="text-slate-500">Payment ID:</span>
-                    <div className="font-mono font-bold text-slate-900">
+                    <span className="text-stone-500">Payment ID:</span>
+                    <div className="font-mono font-bold text-[#141413]">
                       {confirmed.razorpayPaymentId}
                     </div>
                   </div>
                   <div>
-                    <span className="text-slate-500">License Scope:</span>
+                    <span className="text-stone-500">License Scope:</span>
                     <div className="font-bold text-emerald-700">1 Windows Device • 1 Shop</div>
                   </div>
                 </div>
@@ -440,7 +441,7 @@ export default function Download() {
                     href={exeDownloadHref}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 py-3.5 text-sm font-bold text-white transition hover:bg-blue-800"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#EA580C] px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-[#C2410C]"
                   >
                     <DownloadIcon className="h-4 w-4" />
                     Download QuickSlip-Setup.exe
@@ -452,7 +453,7 @@ export default function Download() {
                       setForm({ ownerName: '', shopName: '', email: '', phone: '' })
                       setReForm({ licenseKey: '', phone: '' })
                     }}
-                    className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    className="rounded-xl border border-[#E5D7C6] bg-white px-4 py-3 text-xs font-bold text-stone-700 hover:bg-[#FAF7F2]"
                   >
                     Back
                   </button>
@@ -462,43 +463,43 @@ export default function Download() {
           </div>
 
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-2 text-blue-700">
+            <div className="rounded-2xl border border-[#E9DFD3] bg-white p-6 shadow-xs">
+              <div className="flex items-center gap-2 text-[#EA580C]">
                 <Laptop className="h-5 w-5" />
-                <h2 className="text-base font-extrabold text-slate-900">
+                <h2 className="text-base font-extrabold text-[#141413]">
                   3-Step Desktop Setup
                 </h2>
               </div>
-              <ol className="mt-3 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-slate-600">
+              <ol className="mt-3 list-decimal space-y-2 pl-4 text-xs leading-relaxed text-stone-600">
                 <li>Register &amp; pay ₹2 to receive your unique License ID and `.exe` link.</li>
                 <li>Install `QuickSlip-Setup.exe` (~4.2 MB) on your Windows billing PC.</li>
                 <li>Paste your License ID once to bind your PC and start 100% offline billing!</li>
               </ol>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+            <div className="rounded-2xl border border-[#E9DFD3] bg-white p-6 shadow-xs">
               <div className="flex items-center gap-2 text-emerald-700">
                 <HardDrive className="h-5 w-5" />
-                <h2 className="text-base font-extrabold text-slate-900">
+                <h2 className="text-base font-extrabold text-[#141413]">
                   Zero Data Loss Disk Storage
                 </h2>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              <p className="mt-2 text-xs leading-relaxed text-stone-600">
                 Bills, products, and logos save to a real local SQLite database (`WAL +
                 synchronous=FULL`) with 14-day automatic daily backups — clearing browser cache
                 never affects your shop data.
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="flex items-center gap-2 text-slate-900">
-                <ShieldCheck className="h-5 w-5 text-blue-700" />
+            <div className="rounded-2xl border border-[#2C2621] bg-[#141413] p-6 text-white shadow-xs">
+              <div className="flex items-center gap-2 text-[#E6B86A]">
+                <ShieldCheck className="h-5 w-5 text-[#EA580C]" />
                 <h2 className="text-base font-extrabold">1 User ID = 1 Device Lock</h2>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+              <p className="mt-2 text-xs leading-relaxed text-stone-300">
                 Your License ID binds directly to your Windows PC&apos;s hardware Machine ID inside
-                the compiled application. Sharing the installer or database to a second PC requires
-                purchasing a new license.
+                the compiled application. Need to format your PC later? Re-download free from the
+                Already Paid tab!
               </p>
             </div>
           </div>

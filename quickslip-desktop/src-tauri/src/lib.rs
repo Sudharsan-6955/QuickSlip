@@ -49,6 +49,10 @@ pub fn run() {
             commands::save_and_copy_bill_pdf,
             commands::get_app_preferences,
             commands::save_app_preferences,
+            commands::get_login_hints,
+            commands::recover_admin_account,
+            commands::reset_staff_credentials,
+            commands::open_bills_folder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running QuickSlip Desktop");

@@ -1,7 +1,15 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { CheckCircle2, ExternalLink, FileText, MessageCircle, Printer, X } from 'lucide-react'
-import { openExternalUrl, saveAndCopyBillPdf } from '../api/desktopApi'
+import {
+  CheckCircle2,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  MessageCircle,
+  Printer,
+  X,
+} from 'lucide-react'
+import { openBillsFolder, openExternalUrl, saveAndCopyBillPdf } from '../api/desktopApi'
 import { buildUpiUri, buildWhatsAppShareUrl, formatINR } from '../utils/format'
 import { buildReceiptPdfDataUri } from '../utils/pdfReceipt'
 
@@ -51,9 +59,13 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
   const digits = String(bill.customerPhone || '').replace(/\D/g, '')
   const phoneWithCode =
     digits.length === 10 ? `91${digits}` : digits.length >= 11 ? digits : ''
-  const waChatUrl = phoneWithCode
-    ? `https://wa.me/${phoneWithCode}`
-    : 'https://wa.me/'
+  const waChatUrl = phoneWithCode ? `https://wa.me/${phoneWithCode}` : 'https://wa.me/'
+
+  const hasTaxSplit = Number(bill.taxAmount) > 0 && Number(bill.tax) > 0
+  const halfRate = hasTaxSplit
+    ? (Number(bill.tax) / 2).toFixed(Number(bill.tax) % 2 === 0 ? 0 : 1)
+    : '0'
+  const halfTaxAmt = hasTaxSplit ? Number(bill.taxAmount) / 2 : 0
 
   const handleWhatsAppPdf = async () => {
     setClipError('')
@@ -76,15 +88,15 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-3 backdrop-blur-xs">
-      <div className="flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-xs">
+      <div className="qs-animate-modal flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E9DFD3] bg-white shadow-2xl">
         {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-4 py-3 text-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9DFD3] bg-[#FBF5EA] px-4 py-3 text-[#141413]">
           <div className="flex items-center gap-3">
-            <span className="font-mono text-sm font-bold text-slate-900">
+            <span className="font-mono text-sm font-bold text-[#141413]">
               Receipt #{bill.billCode || bill.billNumber}
             </span>
-            <div className="flex rounded-lg border border-slate-200 bg-white p-0.5 text-xs">
+            <div className="flex rounded-lg border border-[#E5D7C6] bg-white p-0.5 text-xs">
               {['80mm', '58mm', 'a4'].map((size) => (
                 <button
                   key={size}
@@ -92,8 +104,8 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
                   onClick={() => setPaperSize(size)}
                   className={`rounded-md px-2.5 py-1 font-bold uppercase transition ${
                     paperSize === size
-                      ? 'bg-blue-700 text-white'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-[#EA580C] text-white shadow-xs'
+                      : 'text-stone-600 hover:text-[#141413]'
                   }`}
                 >
                   {size}
@@ -122,8 +134,17 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
             </button>
             <button
               type="button"
+              onClick={() => openBillsFolder()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5D7C6] bg-white px-3 py-1.5 text-xs font-bold text-[#9A6B2F] transition hover:bg-amber-50"
+              title="Open QuickSlip-Bills PDF Folder"
+            >
+              <FolderOpen className="h-4 w-4" />
+              Bills Folder
+            </button>
+            <button
+              type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-blue-800"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#141413] px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-stone-800"
             >
               <Printer className="h-4 w-4" />
               Print Receipt
@@ -131,7 +152,7 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-200 hover:text-slate-900"
+              className="rounded-lg p-1.5 text-stone-500 transition hover:bg-stone-200 hover:text-[#141413]"
               aria-label="Close"
             >
               <X className="h-5 w-5" />
@@ -147,7 +168,7 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
               <div>
                 <div className="font-extrabold">
                   PDF Bill copied to Clipboard! Open customer&apos;s WhatsApp chat &amp; press{' '}
-                  <kbd className="rounded border border-emerald-300 bg-white px-1.5 py-0.5 font-mono text-[10px]">
+                  <kbd className="rounded border border-emerald-300 bg-white px-1.5 py-0.5 font-mono text-[10px] text-emerald-900">
                     Ctrl + V
                   </kbd>{' '}
                   to send.
@@ -157,14 +178,24 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
                 </div>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => openExternalUrl(clipNotice.waUrl)}
-              className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
-            >
-              Open WhatsApp Chat
-              <ExternalLink className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => openBillsFolder()}
+                className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-white px-2.5 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
+              >
+                <FolderOpen className="h-3.5 w-3.5" />
+                Folder
+              </button>
+              <button
+                type="button"
+                onClick={() => openExternalUrl(clipNotice.waUrl)}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800"
+              >
+                Open WhatsApp Chat
+                <ExternalLink className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
         )}
 
@@ -175,10 +206,10 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
         )}
 
         {/* Receipt Canvas */}
-        <div className="flex-1 overflow-y-auto bg-[#F4F6F9] p-6">
+        <div className="flex-1 overflow-y-auto bg-[#FAF7F2] p-6">
           <div
             id="quickslip-print-area"
-            className={`mx-auto rounded-lg border border-slate-200 bg-white p-5 font-mono text-slate-900 shadow-xs ${paperClass}`}
+            className={`mx-auto rounded-lg border border-stone-200 bg-white p-5 font-mono text-slate-900 shadow-xs ${paperClass}`}
           >
             <div className="border-b border-dashed border-slate-400 pb-3 text-center">
               {shop?.logo && (
@@ -257,11 +288,24 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
                   <span>-{formatINR(bill.discount)}</span>
                 </div>
               )}
-              {Number(bill.taxAmount) > 0 && (
-                <div className="flex justify-between">
-                  <span>GST ({bill.tax}%)</span>
-                  <span>{formatINR(bill.taxAmount)}</span>
-                </div>
+              {hasTaxSplit ? (
+                <>
+                  <div className="flex justify-between">
+                    <span>CGST ({halfRate}%)</span>
+                    <span>{formatINR(halfTaxAmt)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>SGST ({halfRate}%)</span>
+                    <span>{formatINR(halfTaxAmt)}</span>
+                  </div>
+                </>
+              ) : (
+                Number(bill.taxAmount) > 0 && (
+                  <div className="flex justify-between">
+                    <span>GST ({bill.tax}%)</span>
+                    <span>{formatINR(bill.taxAmount)}</span>
+                  </div>
+                )
               )}
               <div className="flex justify-between border-t border-slate-900 pt-1 text-sm font-extrabold">
                 <span>GRAND TOTAL</span>

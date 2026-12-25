@@ -5,11 +5,12 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    font-size: 15px;
   }
 
   body {
-    background-color: #f4f6f9;
-    color: #0f172a;
+    background-color: #faf7f2;
+    color: #141413;
     font-family:
       "Inter",
       ui-sans-serif,
@@ -22,8 +23,8 @@
   }
 
   html.dark body {
-    background-color: #0b1120;
-    color: #f1f5f9;
+    background-color: #0d0c0b;
+    color: #faf5ee;
   }
 
   .tabular-nums {
@@ -35,96 +36,197 @@
   }
 }
 
-/* Clean Night Dark Mode Overrides (excludes thermal receipt paper so print stays crisp black-on-white) */
-html.dark .bg-\[\#F4F6F9\] {
-  background-color: #0b1120 !important;
-}
-html.dark .bg-white:not(#quickslip-print-area):not(#quickslip-print-area *) {
-  background-color: #111827 !important;
-}
-html.dark .bg-slate-50:not(#quickslip-print-area):not(#quickslip-print-area *),
-html.dark .bg-slate-50\/70:not(#quickslip-print-area):not(#quickslip-print-area *),
-html.dark .bg-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *) {
-  background-color: #1e293b !important;
-}
-html.dark .bg-slate-200:not(#quickslip-print-area):not(#quickslip-print-area *) {
-  background-color: #334155 !important;
-  color: #e2e8f0 !important;
-}
-html.dark .hover\:bg-slate-50:hover,
-html.dark .hover\:bg-slate-100:hover,
-html.dark .hover\:bg-slate-200:hover {
-  background-color: #334155 !important;
-}
-html.dark .hover\:bg-blue-50\/40:hover {
-  background-color: rgba(30, 58, 138, 0.35) !important;
-}
-html.dark .border-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *),
-html.dark .border-slate-200:not(#quickslip-print-area):not(#quickslip-print-area *),
-html.dark .border-slate-300:not(#quickslip-print-area):not(#quickslip-print-area *) {
-  border-color: #334155 !important;
-}
-html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: #1e293b !important;
-}
-html.dark .text-slate-900:not(#quickslip-print-area):not(#quickslip-print-area *),
-html.dark .text-slate-800:not(#quickslip-print-area):not(#quickslip-print-area *) {
-  color: #f8fafc !important;
-}
-html.dark .text-slate-700:not(#quickslip-print-area):not(#quickslip-print-area *),
-html.dark .text-slate-600:not(#quickslip-print-area):not(#quickslip-print-area *) {
-  color: #cbd5e1 !important;
-}
-html.dark .text-slate-500:not(#quickslip-print-area):not(#quickslip-print-area *) {
-  color: #94a3b8 !important;
+/* Smooth Classy Page & Card Entrance Animations */
+@keyframes qs-page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
-/* Crisp readable blue/emerald/amber/rose badges & prices in Dark Mode */
-html.dark .text-blue-700:not(#quickslip-print-area *),
-html.dark .text-blue-800:not(#quickslip-print-area *),
-html.dark .text-blue-900:not(#quickslip-print-area *),
-html.dark .text-blue-950:not(#quickslip-print-area *) {
-  color: #60a5fa !important;
+@keyframes qs-modal-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
-html.dark .bg-blue-50,
-html.dark .bg-blue-50\/40,
-html.dark .bg-blue-50\/70 {
-  background-color: rgba(30, 58, 138, 0.35) !important;
+
+.qs-animate-page {
+  animation: qs-page-enter 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
-html.dark .border-blue-200,
-html.dark .border-blue-300 {
-  border-color: #1d4ed8 !important;
+
+.qs-animate-modal {
+  animation: qs-modal-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
+
+.qs-stagger-1 {
+  animation: qs-page-enter 320ms cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.qs-stagger-2 {
+  animation: qs-page-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) 85ms both;
+}
+
+.qs-stagger-3 {
+  animation: qs-page-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) 130ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qs-animate-page,
+  .qs-animate-modal,
+  .qs-stagger-1,
+  .qs-stagger-2,
+  .qs-stagger-3 {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+   Executive Obsidian Dark Mode Overrides
+   (Excludes #quickslip-print-area so thermal & A4 receipts stay pure black/white)
+   ============================================================================ */
+html.dark .bg-\[\#FAF7F2\] {
+  background-color: #0d0c0b !important;
+}
+
+html.dark .bg-white:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  background-color: #161412 !important;
+}
+
+html.dark .bg-\[\#FBF5EA\],
+html.dark .bg-\[\#F5EFE6\],
+html.dark .bg-slate-50:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-slate-50\/70:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-stone-50:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-stone-100:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  background-color: #201c18 !important;
+}
+
+html.dark .bg-slate-200:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-stone-200:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  background-color: #2e2822 !important;
+  color: #f5ede2 !important;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-slate-100:hover,
+html.dark .hover\:bg-slate-200:hover,
+html.dark .hover\:bg-\[\#F5EFE6\]:hover,
+html.dark .hover\:bg-stone-100:hover {
+  background-color: #2a241e !important;
+}
+
+html.dark .hover\:bg-orange-50\/50:hover,
+html.dark .hover\:bg-orange-50\/60:hover {
+  background-color: rgba(234, 88, 12, 0.16) !important;
+}
+
+html.dark .border-\[\#E9DFD3\]:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-\[\#E5D7C6\]:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-slate-200:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-slate-300:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-stone-200:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-stone-300:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  border-color: #2e2822 !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-stone-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #26211c !important;
+}
+
+html.dark .text-\[\#141413\]:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-slate-900:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-slate-800:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-stone-900:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-stone-800:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  color: #faf5ee !important;
+}
+
+html.dark .text-slate-700:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-slate-600:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-stone-700:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-stone-600:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  color: #d6cbc0 !important;
+}
+
+html.dark .text-slate-500:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .text-stone-500:not(#quickslip-print-area):not(#quickslip-print-area *) {
+  color: #a89b8c !important;
+}
+
+/* Crisp readable Orange, Golden Brown, Emerald & Rose accents in Dark Mode */
+html.dark .text-\[\#EA580C\]:not(#quickslip-print-area *),
+html.dark .text-orange-600:not(#quickslip-print-area *),
+html.dark .text-orange-700:not(#quickslip-print-area *),
+html.dark .text-orange-800:not(#quickslip-print-area *) {
+  color: #fb923c !important;
+}
+
+html.dark .bg-orange-50,
+html.dark .bg-orange-50\/60,
+html.dark .bg-orange-100 {
+  background-color: rgba(234, 88, 12, 0.2) !important;
+}
+
+html.dark .border-orange-200,
+html.dark .border-orange-300 {
+  border-color: rgba(234, 88, 12, 0.45) !important;
+}
+
+html.dark .text-\[\#9A6B2F\]:not(#quickslip-print-area *),
+html.dark .text-\[\#85581F\]:not(#quickslip-print-area *),
+html.dark .text-amber-700:not(#quickslip-print-area *),
+html.dark .text-amber-800:not(#quickslip-print-area *),
+html.dark .text-amber-900:not(#quickslip-print-area *) {
+  color: #e6b86a !important;
+}
+
+html.dark .bg-amber-50,
+html.dark .bg-amber-100 {
+  background-color: rgba(180, 123, 56, 0.22) !important;
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: rgba(180, 123, 56, 0.45) !important;
+}
+
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-100 {
   background-color: rgba(6, 95, 70, 0.35) !important;
 }
+
 html.dark .text-emerald-700:not(#quickslip-print-area *),
 html.dark .text-emerald-800:not(#quickslip-print-area *),
 html.dark .text-emerald-900:not(#quickslip-print-area *) {
   color: #34d399 !important;
 }
+
 html.dark .border-emerald-200 {
   border-color: #059669 !important;
 }
-html.dark .bg-amber-50,
-html.dark .bg-amber-100 {
-  background-color: rgba(146, 64, 14, 0.35) !important;
-}
-html.dark .text-amber-700:not(#quickslip-print-area *),
-html.dark .text-amber-800:not(#quickslip-print-area *) {
-  color: #fbbf24 !important;
-}
-html.dark .border-amber-300 {
-  border-color: #d97706 !important;
-}
+
 html.dark .bg-rose-50,
 html.dark .bg-rose-100 {
   background-color: rgba(159, 18, 57, 0.35) !important;
 }
-html.dark .text-rose-700:not(#quickslip-print-area *) {
+
+html.dark .text-rose-700:not(#quickslip-print-area *),
+html.dark .text-rose-800:not(#quickslip-print-area *) {
   color: #fb7185 !important;
 }
+
 html.dark .border-rose-200 {
   border-color: #e11d48 !important;
 }
@@ -132,16 +234,23 @@ html.dark .border-rose-200 {
 html.dark input:not(#quickslip-print-area *),
 html.dark select:not(#quickslip-print-area *),
 html.dark textarea:not(#quickslip-print-area *) {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-  border-color: #334155 !important;
+  background-color: #11100e !important;
+  color: #faf5ee !important;
+  border-color: #342d26 !important;
 }
 
-/* Keep primary solid blue/emerald buttons crisp white text */
-html.dark .bg-blue-700,
+/* Keep solid dark/orange/emerald CTA buttons crisp white text */
+html.dark .bg-\[\#EA580C\],
+html.dark .bg-\[\#141413\],
+html.dark .bg-orange-600,
 html.dark .bg-emerald-600,
 html.dark .bg-emerald-700 {
   color: #ffffff !important;
+}
+
+html.dark .bg-\[\#141413\] {
+  background-color: #24201c !important;
+  border: 1px solid #3c342b !important;
 }
 
 ::-webkit-scrollbar {
@@ -149,11 +258,11 @@ html.dark .bg-emerald-700 {
   height: 6px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d6c9b8;
   border-radius: 9999px;
 }
 html.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
+  background: #3d342b;
 }
 
 @media print {

@@ -3,7 +3,7 @@ import { open, save } from '@tauri-apps/plugin-dialog'
 import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 
-export const APP_VERSION = '1.0.3'
+export const APP_VERSION = '1.0.4'
 
 export const isTauri = () => typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__)
 export const WEBSITE_URL = import.meta.env.VITE_WEBSITE_URL || 'http://localhost:5174'
@@ -334,4 +334,37 @@ export const checkForAppUpdate = async () => {
       await relaunch()
     },
   }
+}
+
+export const getLoginHints = async () => {
+  if (!isTauri()) return []
+  return invoke('get_login_hints')
+}
+
+export const recoverAdminAccount = async ({ licenseKey, phone, newPassword, newPin }) => {
+  if (!isTauri()) {
+    throw new Error('Account recovery runs inside QuickSlip Desktop (.exe).')
+  }
+  return invoke('recover_admin_account', {
+    licenseKey,
+    phone,
+    newPassword: newPassword || null,
+    newPin: newPin || null,
+  })
+}
+
+export const resetStaffCredentials = async (userId, newPassword, newPin) => {
+  if (!isTauri()) {
+    throw new Error('Credential reset runs inside QuickSlip Desktop (.exe).')
+  }
+  return invoke('reset_staff_credentials', {
+    userId: Number(userId),
+    newPassword,
+    newPin: newPin || null,
+  })
+}
+
+export const openBillsFolder = async () => {
+  if (!isTauri()) return ''
+  return invoke('open_bills_folder')
 }

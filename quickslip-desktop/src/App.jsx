@@ -4,8 +4,10 @@ import {
   HardDrive,
   History,
   KeyRound,
+  LayoutDashboard,
   Lock,
   LogOut,
+  Menu,
   Moon,
   Package,
   Receipt,
@@ -14,9 +16,11 @@ import {
   Sparkles,
   Sun,
   Users,
+  X,
   Zap,
 } from 'lucide-react'
 import {
+  APP_VERSION,
   DEFAULT_PREFERENCES,
   checkForAppUpdate,
   getAppPreferences,
@@ -25,6 +29,7 @@ import {
   verifyQuickPin,
 } from './api/desktopApi'
 import AuthPage from './pages/AuthPage'
+import DashboardPage from './pages/DashboardPage'
 import BillingPage from './pages/BillingPage'
 import ProductsPage from './pages/ProductsPage'
 import HistoryPage from './pages/HistoryPage'
@@ -38,7 +43,8 @@ export default function App() {
   const [session, setSession] = useState(null)
   const [prefs, setPrefs] = useState(DEFAULT_PREFERENCES)
   const [booting, setBooting] = useState(true)
-  const [activeTab, setActiveTab] = useState('billing')
+  const [activeTab, setActiveTab] = useState('dashboard')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const [locked, setLocked] = useState(false)
   const [pinInput, setPinInput] = useState('')
@@ -92,13 +98,14 @@ export default function App() {
     const next = { shop, user }
     setSession(next)
     localStorage.setItem(SESSION_KEY, JSON.stringify(next))
-    setActiveTab('billing')
+    setActiveTab('dashboard')
     setLocked(false)
   }
 
   const handleLogout = () => {
     setSession(null)
     localStorage.removeItem(SESSION_KEY)
+    setMobileMenuOpen(false)
   }
 
   const handlePrefsUpdated = async (nextPrefs) => {
@@ -138,8 +145,8 @@ export default function App() {
 
   if (booting) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F4F6F9] text-sm font-bold text-blue-700">
-        Opening QuickSlip Desktop...
+      <div className="flex min-h-screen items-center justify-center bg-[#FAF7F2] text-sm font-extrabold text-[#EA580C]">
+        Opening QuickSlip Desktop v{APP_VERSION}...
       </div>
     )
   }
@@ -150,163 +157,278 @@ export default function App() {
 
   const isAdmin = session.user.role === 'admin'
   const navItems = [
-    { id: 'billing', label: 'Billing', icon: Receipt, show: true },
+    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, show: true },
+    { id: 'billing', label: 'Billing POS', icon: Receipt, show: true },
     { id: 'products', label: 'Products', icon: Package, show: true },
-    { id: 'history', label: 'Bills & Dues', icon: History, show: isAdmin },
-    { id: 'reports', label: 'Reports', icon: BarChart3, show: isAdmin },
+    { id: 'history', label: 'Billing History', icon: History, show: isAdmin },
     { id: 'staff', label: 'Staff', icon: Users, show: isAdmin },
+    { id: 'reports', label: 'Reports', icon: BarChart3, show: isAdmin },
     { id: 'settings', label: 'Settings & Backup', icon: Settings, show: isAdmin },
   ].filter((item) => item.show)
 
-  return (
-    <div className="min-h-screen bg-[#F4F6F9] text-slate-900">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-2.5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-700 text-white">
+  const currentNav = navItems.find((i) => i.id === activeTab) || navItems[0]
+
+  const switchTab = (tabId) => {
+    setActiveTab(tabId)
+    setMobileMenuOpen(false)
+  }
+
+  const SidebarBody = () => (
+    <div className="flex h-full flex-col justify-between p-4">
+      <div>
+        {/* Brand */}
+        <div className="flex items-center justify-between px-1 pb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#141413] text-[#EA580C] shadow-xs">
               <Zap className="h-5 w-5 stroke-[2.5]" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-extrabold tracking-tight text-slate-900">
-                  QuickSlip
-                </span>
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">
-                  {session.shop.shopName}
-                </span>
-                <span className="hidden items-center gap-1 rounded-md bg-blue-50 px-2 py-0.5 font-mono text-[10px] font-bold text-blue-700 sm:inline-flex">
-                  <KeyRound className="h-3 w-3" />
-                  {session.shop.licenseKey}
-                </span>
+              <div className="text-sm font-extrabold tracking-tight text-[#141413]">QuickSlip</div>
+              <div className="text-[10px] font-bold tracking-wider text-[#9A6B2F] uppercase">
+                Shop Billing
               </div>
-              <p className="text-[11px] text-slate-500">
-                {session.user.displayName || session.user.username} ({session.user.role})
-              </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(false)}
+            className="rounded-lg p-1 text-stone-500 hover:bg-stone-100 lg:hidden"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
 
-          <nav className="flex flex-wrap items-center gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon
-              const active = activeTab === item.id
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setActiveTab(item.id)}
-                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                    active
-                      ? 'bg-blue-700 text-white shadow-xs'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  {item.label}
-                </button>
-              )
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <span className="hidden items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-bold text-emerald-700 md:inline-flex">
-              <HardDrive className="h-3.5 w-3.5" />
-              Disk SQLite
-            </span>
-
-            <button
-              type="button"
-              onClick={toggleThemeQuick}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-              title={prefs.theme === 'dark' ? 'Switch to Office Light Mode' : 'Switch to Dark Mode'}
-            >
-              {prefs.theme === 'dark' ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setLocked(true)}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
-              title="Quick Lock Screen"
-            >
-              <Lock className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-600 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700"
-              title="Sign Out"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
+        {/* Shop Card */}
+        <div className="mb-5 rounded-2xl border border-[#E9DFD3] bg-[#FAF7F2] p-3">
+          <div className="truncate text-xs font-extrabold text-[#141413]">
+            {session.shop.shopName}
+          </div>
+          <div className="mt-0.5 flex items-center justify-between text-[11px] text-stone-500">
+            <span className="capitalize">{session.user.role} account</span>
+            <span className="font-mono text-[10px] text-[#9A6B2F]">v{APP_VERSION}</span>
           </div>
         </div>
-      </header>
 
-      {updateInfo && (
-        <div className="border-b border-blue-200 bg-blue-50 px-4 py-2 text-xs text-blue-950">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold">
-              <Sparkles className="h-4 w-4 text-blue-700" />
-              <span>
-                QuickSlip v{updateInfo.version} update is ready!
-                {updateError && <span className="ml-2 text-rose-700">({updateError})</span>}
-              </span>
-            </div>
-            <button
-              type="button"
-              disabled={updatingPct !== null}
-              onClick={handleInstallUpdate}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-blue-800 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${updatingPct !== null ? 'animate-spin' : ''}`} />
-              {updatingPct !== null ? `Downloading ${updatingPct}%...` : 'Download & Restart to Update'}
-            </button>
-          </div>
+        {/* Navigation Links */}
+        <div className="px-1.5 pb-2 text-[10px] font-extrabold tracking-widest text-stone-400 uppercase">
+          Workspace
+        </div>
+        <nav className="space-y-1">
+          {navItems.map((item) => {
+            const Icon = item.icon
+            const active = activeTab === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => switchTab(item.id)}
+                className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition ${
+                  active
+                    ? 'bg-[#141413] text-white shadow-sm'
+                    : 'text-stone-600 hover:bg-[#FBF5EA] hover:text-[#141413]'
+                }`}
+              >
+                <Icon className={`h-4 w-4 ${active ? 'text-[#EA580C]' : 'text-stone-500'}`} />
+                <span>{item.label}</span>
+              </button>
+            )
+          })}
+        </nav>
+      </div>
+
+      {/* Sidebar Footer */}
+      <div className="space-y-2 border-t border-[#E9DFD3] pt-3">
+        <div className="flex items-center gap-1.5 rounded-xl bg-[#FBF5EA] px-3 py-2 font-mono text-[10px] font-bold text-[#9A6B2F]">
+          <KeyRound className="h-3.5 w-3.5 shrink-0 text-[#EA580C]" />
+          <span className="truncate">{session.shop.licenseKey}</span>
+        </div>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-stone-600 transition hover:bg-rose-50 hover:text-rose-700"
+        >
+          <LogOut className="h-4 w-4" />
+          Logout
+        </button>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="flex min-h-screen bg-[#FAF7F2] text-[#141413]">
+      {/* Fixed Left Sidebar (Desktop) */}
+      <aside className="hidden w-60 shrink-0 border-r border-[#E9DFD3] bg-white lg:sticky lg:top-0 lg:block lg:h-screen">
+        <SidebarBody />
+      </aside>
+
+      {/* Mobile Drawer Sidebar */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+          <aside className="relative z-10 h-full w-64 border-r border-[#E9DFD3] bg-white shadow-2xl">
+            <SidebarBody />
+          </aside>
         </div>
       )}
 
-      <main className="mx-auto max-w-7xl p-4 sm:p-5">
-        {activeTab === 'billing' && (
-          <BillingPage shop={session.shop} user={session.user} prefs={prefs} />
-        )}
-        {activeTab === 'products' && <ProductsPage shop={session.shop} isAdmin={isAdmin} />}
-        {activeTab === 'history' && isAdmin && <HistoryPage shop={session.shop} prefs={prefs} />}
-        {activeTab === 'reports' && isAdmin && <ReportsPage shop={session.shop} />}
-        {activeTab === 'staff' && isAdmin && <StaffPage shop={session.shop} />}
-        {activeTab === 'settings' && isAdmin && (
-          <SettingsBackupPage
-            shop={session.shop}
-            prefs={prefs}
-            updateInfo={updateInfo}
-            onCheckUpdate={async () => {
-              const res = await checkForAppUpdate()
-              if (res?.available) setUpdateInfo(res)
-              return res
-            }}
-            onInstallUpdate={handleInstallUpdate}
-            updatingPct={updatingPct}
-            onPrefsUpdated={handlePrefsUpdated}
-            onShopUpdated={(updatedShop) => {
-              const next = { ...session, shop: updatedShop }
-              setSession(next)
-              localStorage.setItem(SESSION_KEY, JSON.stringify(next))
-            }}
-          />
-        )}
-      </main>
+      {/* Main Content Shell */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top Executive Header */}
+        <header className="sticky top-0 z-30 border-b border-[#E9DFD3] bg-white/95 backdrop-blur-xs">
+          <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(true)}
+                className="rounded-xl border border-[#E5D7C6] p-2 text-stone-700 hover:bg-[#FBF5EA] lg:hidden"
+                aria-label="Open menu"
+              >
+                <Menu className="h-4 w-4" />
+              </button>
+              <div>
+                <div className="text-[10px] font-extrabold tracking-widest text-[#9A6B2F] uppercase">
+                  {isAdmin ? 'Admin Panel' : 'Cashier Desk'}
+                </div>
+                <div className="text-sm font-extrabold text-[#141413]">
+                  {currentNav.label}
+                </div>
+              </div>
+            </div>
 
+            <div className="flex items-center gap-2">
+              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-[11px] font-bold text-emerald-700 sm:inline-flex">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                Disk SQLite Ready
+              </span>
+
+              <button
+                type="button"
+                onClick={toggleThemeQuick}
+                className="rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] p-2 text-stone-700 transition hover:bg-amber-50"
+                title={prefs.theme === 'dark' ? 'Switch to Office Light Mode' : 'Switch to Obsidian Dark Mode'}
+              >
+                {prefs.theme === 'dark' ? (
+                  <Sun className="h-4 w-4 text-amber-400" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setLocked(true)}
+                className="rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] p-2 text-stone-700 transition hover:bg-amber-50"
+                title="Quick Lock Screen (PIN)"
+              >
+                <Lock className="h-4 w-4" />
+              </button>
+
+              <div className="hidden items-center gap-2 rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] px-2.5 py-1 md:flex">
+                <div className="text-right leading-tight">
+                  <div className="text-xs font-extrabold text-[#141413]">
+                    {session.user.displayName || session.user.username}
+                  </div>
+                  <div className="text-[10px] capitalize text-stone-500">
+                    {session.user.role}
+                  </div>
+                </div>
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#141413] text-[11px] font-extrabold text-[#EA580C]">
+                  {(session.user.displayName || session.user.username || 'U')[0].toUpperCase()}
+                </span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        {/* Auto-Updater Banner */}
+        {updateInfo && (
+          <div className="border-b border-orange-200 bg-orange-50 px-4 py-2 text-xs text-[#141413]">
+            <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2 px-2">
+              <div className="flex items-center gap-2 font-bold">
+                <Sparkles className="h-4 w-4 text-[#EA580C]" />
+                <span>
+                  QuickSlip v{updateInfo.version} update is ready!
+                  {updateError && <span className="ml-2 text-rose-700">({updateError})</span>}
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={updatingPct !== null}
+                onClick={handleInstallUpdate}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#EA580C] px-3.5 py-1.5 text-xs font-extrabold text-white transition hover:bg-[#C2410C] disabled:opacity-60"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${updatingPct !== null ? 'animate-spin' : ''}`} />
+                {updatingPct !== null
+                  ? `Downloading ${updatingPct}%...`
+                  : 'Download & Restart to Update'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Active View Canvas with Smooth Transition */}
+        <main className="mx-auto w-full max-w-[1380px] flex-1 p-4 sm:p-6">
+          <div key={activeTab} className="qs-animate-page">
+            {activeTab === 'dashboard' && (
+              <DashboardPage shop={session.shop} user={session.user} onNavigate={switchTab} />
+            )}
+            {activeTab === 'billing' && (
+              <BillingPage shop={session.shop} user={session.user} prefs={prefs} />
+            )}
+            {activeTab === 'products' && <ProductsPage shop={session.shop} isAdmin={isAdmin} />}
+            {activeTab === 'history' && isAdmin && <HistoryPage shop={session.shop} prefs={prefs} onNavigate={switchTab} />}
+            {activeTab === 'reports' && isAdmin && <ReportsPage shop={session.shop} />}
+            {activeTab === 'staff' && isAdmin && <StaffPage shop={session.shop} />}
+            {activeTab === 'settings' && isAdmin && (
+              <SettingsBackupPage
+                shop={session.shop}
+                prefs={prefs}
+                updateInfo={updateInfo}
+                onCheckUpdate={async () => {
+                  const res = await checkForAppUpdate()
+                  if (res?.available) setUpdateInfo(res)
+                  return res
+                }}
+                onInstallUpdate={handleInstallUpdate}
+                updatingPct={updatingPct}
+                onPrefsUpdated={handlePrefsUpdated}
+                onShopUpdated={(updatedShop) => {
+                  const next = { ...session, shop: updatedShop }
+                  setSession(next)
+                  localStorage.setItem(SESSION_KEY, JSON.stringify(next))
+                }}
+              />
+            )}
+          </div>
+        </main>
+
+        {/* Subtle Executive Footer */}
+        <footer className="border-t border-[#E9DFD3] bg-white/70 px-6 py-2.5 text-[11px] text-stone-500">
+          <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2">
+            <span>QuickSlip • Shop Billing System (v{APP_VERSION})</span>
+            <span className="inline-flex items-center gap-1.5 text-[#9A6B2F]">
+              <HardDrive className="h-3.5 w-3.5" />
+              Simple billing. Smarter business.
+            </span>
+          </div>
+        </footer>
+      </div>
+
+      {/* Quick Lock Screen Modal */}
       {locked && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleUnlock}
-            className="w-full max-w-xs rounded-2xl border border-slate-200 bg-white p-6 text-center shadow-2xl"
+            className="qs-animate-modal w-full max-w-xs rounded-2xl border border-[#E9DFD3] bg-white p-6 text-center shadow-2xl"
           >
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 text-blue-700">
+            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#EA580C]">
               <Lock className="h-6 w-6" />
             </div>
-            <h2 className="text-base font-extrabold text-slate-900">POS Counter Locked</h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <h2 className="text-base font-extrabold text-[#141413]">POS Counter Locked</h2>
+            <p className="mt-1 text-xs text-stone-500">
               Enter 4-digit PIN for @{session.user.username}
             </p>
             {pinError && (
@@ -321,18 +443,18 @@ export default function App() {
               value={pinInput}
               onChange={(e) => setPinInput(e.target.value)}
               placeholder="••••"
-              className="mt-4 w-full rounded-xl border border-slate-300 bg-slate-50 py-2.5 text-center font-mono text-lg font-bold tracking-[0.5em] text-slate-900 outline-none focus:border-blue-600"
+              className="mt-4 w-full rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] py-2.5 text-center font-mono text-lg font-bold tracking-[0.5em] text-[#141413] outline-none focus:border-[#EA580C]"
             />
             <button
               type="submit"
-              className="mt-3 w-full rounded-xl bg-blue-700 py-2.5 text-xs font-bold text-white hover:bg-blue-800"
+              className="mt-3 w-full rounded-xl bg-[#EA580C] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#C2410C]"
             >
               Unlock Counter
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="mt-2 text-xs font-medium text-slate-500 hover:text-slate-800"
+              className="mt-2 text-xs font-medium text-stone-500 hover:text-[#141413]"
             >
               Switch Account / Logout
             </button>
