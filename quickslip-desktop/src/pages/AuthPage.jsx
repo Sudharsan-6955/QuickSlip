@@ -4,6 +4,8 @@ import {
   CheckCircle2,
   Cpu,
   ExternalLink,
+  Eye,
+  EyeOff,
   HardDrive,
   HelpCircle,
   KeyRound,
@@ -30,6 +32,7 @@ export default function AuthPage({ onAuthenticated }) {
   const [hints, setHints] = useState([])
   const [storageInfo, setStorageInfo] = useState(null)
   const [mode, setMode] = useState('login')
+  const [showLicenseKey, setShowLicenseKey] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [recoverResult, setRecoverResult] = useState(null)
@@ -359,7 +362,7 @@ export default function AuthPage({ onAuthenticated }) {
               {shops.length > 0 && (
                 <div className="rounded-xl border border-[#E9DFD3] bg-[#FBF5EA] p-3 text-xs text-stone-600">
                   <span className="font-bold text-[#9A6B2F]">Local Shops:</span>{' '}
-                  {shops.map((s) => `${s.shopName} (${s.licenseKey})`).join(', ')}
+                  {shops.map((s) => s.shopName).join(', ')}
                 </div>
               )}
             </form>
@@ -382,16 +385,26 @@ export default function AuthPage({ onAuthenticated }) {
                     <KeyRound className="h-3.5 w-3.5 text-[#EA580C]" />
                     QuickSlip License Key *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={signupForm.licenseKey}
-                    onChange={(e) =>
-                      setSignupForm({ ...signupForm, licenseKey: e.target.value.toUpperCase() })
-                    }
-                    placeholder="QS-XXXX-XXXX-XXXX"
-                    className="w-full rounded-xl border border-[#E5D7C6] bg-[#FBF5EA] px-3.5 py-2 font-mono text-sm font-bold text-[#141413] outline-none focus:border-[#EA580C] focus:bg-white"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showLicenseKey ? 'text' : 'password'}
+                      required
+                      value={signupForm.licenseKey}
+                      onChange={(e) =>
+                        setSignupForm({ ...signupForm, licenseKey: e.target.value.toUpperCase() })
+                      }
+                      placeholder="QS-XXXX-XXXX-XXXX"
+                      className="w-full rounded-xl border border-[#E5D7C6] bg-[#FBF5EA] py-2 pl-3.5 pr-10 font-mono text-sm font-bold text-[#141413] outline-none focus:border-[#EA580C] focus:bg-white"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLicenseKey((v) => !v)}
+                      className="absolute right-2.5 top-2.5 text-stone-500 hover:text-[#EA580C]"
+                      aria-label={showLicenseKey ? 'Hide key' : 'Show key'}
+                    >
+                      {showLicenseKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-stone-700">Shop Name *</label>
@@ -537,16 +550,26 @@ export default function AuthPage({ onAuthenticated }) {
                   <label className="mb-1 block text-xs font-bold text-stone-700">
                     Shop License Key *
                   </label>
-                  <input
-                    type="text"
-                    required
-                    value={recoverForm.licenseKey}
-                    onChange={(e) =>
-                      setRecoverForm({ ...recoverForm, licenseKey: e.target.value.toUpperCase() })
-                    }
-                    placeholder="QS-XXXX-XXXX-XXXX"
-                    className="w-full rounded-xl border border-[#E5D7C6] px-3 py-2 font-mono text-sm font-bold outline-none focus:border-[#EA580C]"
-                  />
+                  <div className="relative">
+                    <input
+                      type={showLicenseKey ? 'text' : 'password'}
+                      required
+                      value={recoverForm.licenseKey}
+                      onChange={(e) =>
+                        setRecoverForm({ ...recoverForm, licenseKey: e.target.value.toUpperCase() })
+                      }
+                      placeholder="QS-XXXX-XXXX-XXXX"
+                      className="w-full rounded-xl border border-[#E5D7C6] py-2 pl-3 pr-9 font-mono text-sm font-bold outline-none focus:border-[#EA580C]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLicenseKey((v) => !v)}
+                      className="absolute right-2.5 top-2.5 text-stone-500 hover:text-[#EA580C]"
+                      aria-label={showLicenseKey ? 'Hide key' : 'Show key'}
+                    >
+                      {showLicenseKey ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-stone-700">

@@ -29,6 +29,7 @@ pub fn run() {
             commands::get_staff_by_shop,
             commands::create_staff_account,
             commands::toggle_staff_active,
+            commands::verify_admin_password,
             commands::get_products_by_shop,
             commands::save_product,
             commands::delete_product,

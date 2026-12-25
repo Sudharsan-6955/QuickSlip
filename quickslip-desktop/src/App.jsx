@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   BarChart3,
   HardDrive,
   History,
-  KeyRound,
   LayoutDashboard,
   Lock,
   LogOut,
@@ -13,6 +13,7 @@ import {
   Receipt,
   RefreshCw,
   Settings,
+  ShieldCheck,
   Sparkles,
   Sun,
   Users,
@@ -25,6 +26,7 @@ import {
   checkForAppUpdate,
   getAppPreferences,
   getShopById,
+  getStorageInfo,
   saveAppPreferences,
   verifyQuickPin,
 } from './api/desktopApi'
@@ -42,6 +44,7 @@ const SESSION_KEY = 'quickslip_desktop_session_v1'
 export default function App() {
   const [session, setSession] = useState(null)
   const [prefs, setPrefs] = useState(DEFAULT_PREFERENCES)
+  const [storageInfo, setStorageInfo] = useState(null)
   const [booting, setBooting] = useState(true)
   const [activeTab, setActiveTab] = useState('dashboard')
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -61,11 +64,13 @@ export default function App() {
   useEffect(() => {
     const restore = async () => {
       try {
-        const [loadedPrefs, rawSession] = await Promise.all([
+        const [loadedPrefs, stInfo, rawSession] = await Promise.all([
           getAppPreferences().catch(() => DEFAULT_PREFERENCES),
+          getStorageInfo().catch(() => null),
           Promise.resolve(localStorage.getItem(SESSION_KEY)),
         ])
         setPrefs({ ...DEFAULT_PREFERENCES, ...loadedPrefs })
+        setStorageInfo(stInfo)
 
         if (rawSession) {
           const parsed = JSON.parse(rawSession)
@@ -224,11 +229,15 @@ export default function App() {
                 onClick={() => switchTab(item.id)}
                 className={`flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-left text-xs font-bold transition ${
                   active
-                    ? 'bg-[#141413] text-white shadow-sm'
-                    : 'text-stone-600 hover:bg-[#FBF5EA] hover:text-[#141413]'
+                    ? 'bg-[#141413] text-white shadow-sm dark:bg-[#EA580C] dark:text-white'
+                    : 'text-stone-600 hover:bg-[#FBF5EA] hover:text-[#141413] dark:text-stone-300 dark:hover:bg-[#24201c] dark:hover:text-white'
                 }`}
               >
-                <Icon className={`h-4 w-4 ${active ? 'text-[#EA580C]' : 'text-stone-500'}`} />
+                <Icon
+                  className={`h-4 w-4 ${
+                    active ? 'text-[#EA580C] dark:text-white' : 'text-stone-500 dark:text-stone-400'
+                  }`}
+                />
                 <span>{item.label}</span>
               </button>
             )
@@ -236,16 +245,21 @@ export default function App() {
         </nav>
       </div>
 
-      {/* Sidebar Footer */}
+      {/* Sidebar Footer (License Key kept private behind Settings Admin Password) */}
       <div className="space-y-2 border-t border-[#E9DFD3] pt-3">
-        <div className="flex items-center gap-1.5 rounded-xl bg-[#FBF5EA] px-3 py-2 font-mono text-[10px] font-bold text-[#9A6B2F]">
-          <KeyRound className="h-3.5 w-3.5 shrink-0 text-[#EA580C]" />
-          <span className="truncate">{session.shop.licenseKey}</span>
+        <div
+          className="flex items-center gap-1.5 rounded-xl bg-[#FBF5EA] px-3 py-2 text-[10px] font-bold text-[#9A6B2F]"
+          title="Reveal License Key under Settings with Admin Password"
+        >
+          <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+          <span className="truncate font-mono">
+            PC: {storageInfo?.pcName || session.shop.boundDeviceId || 'Protected'}
+          </span>
         </div>
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-stone-600 transition hover:bg-rose-50 hover:text-rose-700"
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-stone-600 transition hover:bg-rose-50 hover:text-rose-700 dark:text-stone-300 dark:hover:bg-rose-950/40 dark:hover:text-rose-300"
         >
           <LogOut className="h-4 w-4" />
           Logout
@@ -277,7 +291,7 @@ export default function App() {
       {/* Main Content Shell */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Executive Header */}
-        <header className="sticky top-0 z-30 border-b border-[#E9DFD3] bg-white/95 backdrop-blur-xs">
+        <header className="sticky top-0 z-30 border-b border-[#E9DFD3] bg-white/95 backdrop-blur-xs dark:border-[#2e2822] dark:bg-[#161412]/95">
           <div className="mx-auto flex max-w-[1380px] items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
             <div className="flex items-center gap-3">
               <button
@@ -406,7 +420,7 @@ export default function App() {
         </main>
 
         {/* Subtle Executive Footer */}
-        <footer className="border-t border-[#E9DFD3] bg-white/70 px-6 py-2.5 text-[11px] text-stone-500">
+        <footer className="border-t border-[#E9DFD3] bg-white/70 px-6 py-2.5 text-[11px] text-stone-500 dark:border-[#2e2822] dark:bg-[#161412]/80">
           <div className="mx-auto flex max-w-[1380px] flex-wrap items-center justify-between gap-2">
             <span>QuickSlip • Shop Billing System (v{APP_VERSION})</span>
             <span className="inline-flex items-center gap-1.5 text-[#9A6B2F]">
@@ -418,49 +432,51 @@ export default function App() {
       </div>
 
       {/* Quick Lock Screen Modal */}
-      {locked && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
-          <form
-            onSubmit={handleUnlock}
-            className="qs-animate-modal w-full max-w-xs rounded-2xl border border-[#E9DFD3] bg-white p-6 text-center shadow-2xl"
-          >
-            <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#EA580C]">
-              <Lock className="h-6 w-6" />
-            </div>
-            <h2 className="text-base font-extrabold text-[#141413]">POS Counter Locked</h2>
-            <p className="mt-1 text-xs text-stone-500">
-              Enter 4-digit PIN for @{session.user.username}
-            </p>
-            {pinError && (
-              <p className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
-                {pinError}
+      {locked &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs">
+            <form
+              onSubmit={handleUnlock}
+              className="qs-animate-modal w-full max-w-xs rounded-2xl border border-[#E9DFD3] bg-white p-6 text-center shadow-2xl"
+            >
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-orange-50 text-[#EA580C]">
+                <Lock className="h-6 w-6" />
+              </div>
+              <h2 className="text-base font-extrabold text-[#141413]">POS Counter Locked</h2>
+              <p className="mt-1 text-xs text-stone-500">
+                Enter 4-digit PIN for @{session.user.username}
               </p>
-            )}
-            <input
-              type="password"
-              maxLength={4}
-              autoFocus
-              value={pinInput}
-              onChange={(e) => setPinInput(e.target.value)}
-              placeholder="••••"
-              className="mt-4 w-full rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] py-2.5 text-center font-mono text-lg font-bold tracking-[0.5em] text-[#141413] outline-none focus:border-[#EA580C]"
-            />
-            <button
-              type="submit"
-              className="mt-3 w-full rounded-xl bg-[#EA580C] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#C2410C]"
-            >
-              Unlock Counter
-            </button>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="mt-2 text-xs font-medium text-stone-500 hover:text-[#141413]"
-            >
-              Switch Account / Logout
-            </button>
-          </form>
-        </div>
-      )}
+              {pinError && (
+                <p className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700">
+                  {pinError}
+                </p>
+              )}
+              <input
+                type="password"
+                maxLength={4}
+                autoFocus
+                value={pinInput}
+                onChange={(e) => setPinInput(e.target.value)}
+                placeholder="••••"
+                className="mt-4 w-full rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] py-2.5 text-center font-mono text-lg font-bold tracking-[0.5em] text-[#141413] outline-none focus:border-[#EA580C]"
+              />
+              <button
+                type="submit"
+                className="mt-3 w-full rounded-xl bg-[#EA580C] py-2.5 text-xs font-extrabold text-white transition hover:bg-[#C2410C]"
+              >
+                Unlock Counter
+              </button>
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="mt-2 text-xs font-medium text-stone-500 hover:text-[#141413]"
+              >
+                Switch Account / Logout
+              </button>
+            </form>
+          </div>,
+          document.body
+        )}
     </div>
   )
 }

@@ -1,13 +1,19 @@
 import { useEffect, useState } from 'react'
 import {
   AlertCircle,
+  Check,
+  Copy,
   Download,
+  Eye,
+  EyeOff,
   FolderOpen,
   HardDrive,
   KeyRound,
+  Lock,
   Moon,
   RefreshCw,
   Save,
+  ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -16,11 +22,13 @@ import {
 } from 'lucide-react'
 import {
   APP_VERSION,
+  auditLicenseSecurity,
   backupDatabaseWithDialog,
   getStorageInfo,
   openBillsFolder,
   restoreDatabaseWithDialog,
   updateShopSettings,
+  verifyAdminPassword,
 } from '../api/desktopApi'
 import { compressImageToDataUrl } from '../utils/format'
 
@@ -54,9 +62,60 @@ export default function SettingsBackupPage({
   const [checkingUpdate, setCheckingUpdate] = useState(false)
   const [updateMsg, setUpdateMsg] = useState('')
 
+  const [licenseUnlocked, setLicenseUnlocked] = useState(false)
+  const [showPassPrompt, setShowPassPrompt] = useState(false)
+  const [adminPassInput, setAdminPassInput] = useState('')
+  const [licensePassError, setLicensePassError] = useState('')
+  const [copiedKey, setCopiedKey] = useState(false)
+  const [auditLoading, setAuditLoading] = useState(false)
+  const [auditReport, setAuditReport] = useState(null)
+
   useEffect(() => {
     getStorageInfo().then(setStorageInfo).catch(() => {})
   }, [])
+
+  useEffect(() => {
+    if (!licenseUnlocked) return
+    const timer = setTimeout(() => {
+      setLicenseUnlocked(false)
+    }, 45000)
+    return () => clearTimeout(timer)
+  }, [licenseUnlocked])
+
+  const handleRevealLicense = async (e) => {
+    e.preventDefault()
+    setLicensePassError('')
+    try {
+      const ok = await verifyAdminPassword(shop.id, adminPassInput)
+      if (!ok) {
+        setLicensePassError('Incorrect Admin password.')
+        return
+      }
+      setLicenseUnlocked(true)
+      setShowPassPrompt(false)
+      setAdminPassInput('')
+    } catch (err) {
+      setLicensePassError(typeof err === 'string' ? err : err.message || 'Verification failed')
+    }
+  }
+
+  const handleAuditSecurity = async () => {
+    setAuditLoading(true)
+    setLicensePassError('')
+    try {
+      const res = await auditLicenseSecurity({
+        licenseKey: shop.licenseKey,
+        deviceId: shop.boundDeviceId || storageInfo?.deviceId,
+        pcName: storageInfo?.pcName || '',
+        shopName: shop.shopName,
+      })
+      setAuditReport(res)
+    } catch (err) {
+      setAuditReport({ authorized: false, message: err.message || 'Audit failed.' })
+    } finally {
+      setAuditLoading(false)
+    }
+  }
 
   const handleSave = async (e) => {
     e.preventDefault()
@@ -454,22 +513,167 @@ export default function SettingsBackupPage({
         {/* Right Side: License, Backup & Auto-Update */}
         <div className="space-y-4 lg:col-span-4">
           <div className="rounded-2xl border border-[#E9DFD3] bg-white p-5 shadow-xs">
-            <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#141413]">
-              <KeyRound className="h-4 w-4 text-[#EA580C]" />
-              1-PC Hardware License
-            </h2>
-            <div className="mt-3 space-y-2 rounded-xl border border-[#E9DFD3] bg-[#FAF7F2] p-3 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="flex items-center gap-2 text-sm font-extrabold text-[#141413]">
+                <KeyRound className="h-4 w-4 text-[#EA580C]" />
+                1-PC Hardware License
+              </h2>
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                <Lock className="h-3 w-3" />
+                Private
+              </span>
+            </div>
+
+            <div className="mt-3 space-y-2.5 rounded-xl border border-[#E9DFD3] bg-[#FAF7F2] p-3 text-xs">
               <div>
-                <span className="text-stone-500">License Key:</span>
-                <div className="font-mono font-extrabold text-[#9A6B2F]">{shop.licenseKey}</div>
+                <div className="flex items-center justify-between">
+                  <span className="text-stone-500">License Key:</span>
+                  {licenseUnlocked ? (
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(shop.licenseKey)
+                          setCopiedKey(true)
+                          setTimeout(() => setCopiedKey(false), 1800)
+                        }}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-[#EA580C] hover:underline"
+                      >
+                        {copiedKey ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                        {copiedKey ? 'Copied' : 'Copy'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLicenseUnlocked(false)}
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-stone-500 hover:text-[#141413]"
+                      >
+                        <EyeOff className="h-3 w-3" /> Hide
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPassPrompt((v) => !v)
+                        setLicensePassError('')
+                      }}
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-[#EA580C] hover:underline"
+                    >
+                      <Eye className="h-3 w-3" /> Reveal (Admin Pass)
+                    </button>
+                  )}
+                </div>
+                <div className="mt-0.5 font-mono font-extrabold text-[#9A6B2F]">
+                  {licenseUnlocked ? shop.licenseKey : 'QS-••••-••••-••••'}
+                </div>
               </div>
-              <div>
-                <span className="text-stone-500">Bound Device ID:</span>
-                <div className="truncate font-mono text-[11px] font-bold text-[#141413]">
-                  {shop.deviceId || storageInfo?.deviceId}
+
+              {showPassPrompt && !licenseUnlocked && (
+                <form
+                  onSubmit={handleRevealLicense}
+                  className="space-y-2 rounded-lg border border-[#E5D7C6] bg-white p-2.5"
+                >
+                  <label className="block text-[11px] font-bold text-stone-700">
+                    Enter Admin Password to view key:
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    autoFocus
+                    value={adminPassInput}
+                    onChange={(e) => setAdminPassInput(e.target.value)}
+                    placeholder="Admin password"
+                    className="w-full rounded-lg border border-[#E5D7C6] px-2.5 py-1.5 text-xs outline-none focus:border-[#EA580C]"
+                  />
+                  {licensePassError && (
+                    <p className="text-[11px] font-bold text-rose-600">{licensePassError}</p>
+                  )}
+                  <div className="flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowPassPrompt(false)
+                        setAdminPassInput('')
+                      }}
+                      className="rounded-lg px-2.5 py-1 text-[11px] font-bold text-stone-500 hover:bg-stone-100"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="rounded-lg bg-[#141413] px-3 py-1 text-[11px] font-bold text-white hover:bg-[#EA580C]"
+                    >
+                      Verify &amp; Unlock
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              <div className="grid grid-cols-2 gap-2 border-t border-[#E9DFD3] pt-2">
+                <div>
+                  <span className="text-[10px] text-stone-500">Authorized PC Name:</span>
+                  <div className="truncate font-mono text-[11px] font-bold text-[#141413]">
+                    {storageInfo?.pcName || 'WINDOWS-PC'}
+                  </div>
+                </div>
+                <div>
+                  <span className="text-[10px] text-stone-500">Hardware ID:</span>
+                  <div className="truncate font-mono text-[11px] font-bold text-[#141413]">
+                    {shop.boundDeviceId || storageInfo?.deviceId}
+                  </div>
                 </div>
               </div>
             </div>
+
+            {/* Online Registered PC & Unauthorized Attempt Checker */}
+            {licenseUnlocked && (
+              <div className="mt-3 space-y-2">
+                <button
+                  type="button"
+                  disabled={auditLoading}
+                  onClick={handleAuditSecurity}
+                  className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-[#E5D7C6] bg-white py-2 text-xs font-bold text-[#141413] transition hover:bg-[#FBF5EA] disabled:opacity-50"
+                >
+                  <ShieldCheck className="h-3.5 w-3.5 text-[#EA580C]" />
+                  {auditLoading
+                    ? 'Checking Server Security...'
+                    : 'Verify Bound PC & Intrusion Log'}
+                </button>
+
+                {auditReport && (
+                  <div
+                    className={`rounded-xl border p-2.5 text-[11px] ${
+                      auditReport.authorized
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                        : 'border-rose-200 bg-rose-50 text-rose-800'
+                    }`}
+                  >
+                    {auditReport.authorized ? (
+                      <>
+                        <div className="font-extrabold">
+                          Verified PC: {auditReport.registeredPcName} ({auditReport.boundDeviceId})
+                        </div>
+                        {auditReport.blockedAttemptsCount > 0 ? (
+                          <div className="mt-1 flex items-start gap-1 text-rose-700">
+                            <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                            <span>
+                              Warning: {auditReport.blockedAttemptsCount} blocked attempt(s) from
+                              other PC(s) logged!
+                            </span>
+                          </div>
+                        ) : (
+                          <div className="mt-0.5 text-emerald-700">
+                            No unauthorized PC copy attempts detected.
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="font-bold">{auditReport.message}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="rounded-2xl border border-[#E9DFD3] bg-white p-5 shadow-xs">

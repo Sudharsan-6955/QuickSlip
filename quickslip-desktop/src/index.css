@@ -40,11 +40,11 @@
 @keyframes qs-page-enter {
   0% {
     opacity: 0;
-    transform: translateY(10px) scale(0.992);
+    transform: translateY(8px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: none;
   }
 }
 
@@ -97,12 +97,16 @@ html.dark .bg-\[\#FAF7F2\] {
   background-color: #0d0c0b !important;
 }
 
-html.dark .bg-white:not(#quickslip-print-area):not(#quickslip-print-area *) {
+html.dark .bg-white:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-white\/95:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-white\/70:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .bg-white\/80:not(#quickslip-print-area):not(#quickslip-print-area *) {
   background-color: #161412 !important;
 }
 
 html.dark .bg-\[\#FBF5EA\],
 html.dark .bg-\[\#F5EFE6\],
+html.dark .bg-\[\#F6ECDE\],
 html.dark .bg-slate-50:not(#quickslip-print-area):not(#quickslip-print-area *),
 html.dark .bg-slate-50\/70:not(#quickslip-print-area):not(#quickslip-print-area *),
 html.dark .bg-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *),
@@ -121,8 +125,16 @@ html.dark .hover\:bg-slate-50:hover,
 html.dark .hover\:bg-slate-100:hover,
 html.dark .hover\:bg-slate-200:hover,
 html.dark .hover\:bg-\[\#F5EFE6\]:hover,
-html.dark .hover\:bg-stone-100:hover {
+html.dark .hover\:bg-\[\#FBF5EA\]:hover,
+html.dark .hover\:bg-amber-50:hover,
+html.dark .hover\:bg-amber-100:hover,
+html.dark .hover\:bg-stone-100:hover,
+html.dark .hover\:bg-stone-200:hover {
   background-color: #2a241e !important;
+}
+
+html.dark .hover\:text-\[\#141413\]:hover {
+  color: #faf5ee !important;
 }
 
 html.dark .hover\:bg-orange-50\/50:hover,
@@ -132,6 +144,8 @@ html.dark .hover\:bg-orange-50\/60:hover {
 
 html.dark .border-\[\#E9DFD3\]:not(#quickslip-print-area):not(#quickslip-print-area *),
 html.dark .border-\[\#E5D7C6\]:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-\[\#F6ECDE\]:not(#quickslip-print-area):not(#quickslip-print-area *),
+html.dark .border-\[\#F1E8DC\]:not(#quickslip-print-area):not(#quickslip-print-area *),
 html.dark .border-slate-100:not(#quickslip-print-area):not(#quickslip-print-area *),
 html.dark .border-slate-200:not(#quickslip-print-area):not(#quickslip-print-area *),
 html.dark .border-slate-300:not(#quickslip-print-area):not(#quickslip-print-area *),
@@ -140,6 +154,7 @@ html.dark .border-stone-300:not(#quickslip-print-area):not(#quickslip-print-area
   border-color: #2e2822 !important;
 }
 
+html.dark .divide-\[\#F1E8DC\] > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
 html.dark .divide-stone-100 > :not([hidden]) ~ :not([hidden]) {
   border-color: #26211c !important;

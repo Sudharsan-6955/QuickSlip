@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import QRCode from 'qrcode'
 import {
   CheckCircle2,
@@ -87,9 +88,9 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
     }
   }
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3 backdrop-blur-xs">
-      <div className="qs-animate-modal flex max-h-[94vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E9DFD3] bg-white shadow-2xl">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-3 backdrop-blur-xs">
+      <div className="qs-animate-modal flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-[#E9DFD3] bg-white shadow-2xl">
         {/* Toolbar */}
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9DFD3] bg-[#FBF5EA] px-4 py-3 text-[#141413]">
           <div className="flex items-center gap-3">
@@ -152,10 +153,11 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1.5 text-stone-500 transition hover:bg-stone-200 hover:text-[#141413]"
+              className="inline-flex items-center gap-1 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-extrabold text-[#141413] transition hover:bg-rose-50 hover:text-rose-700"
               aria-label="Close"
             >
-              <X className="h-5 w-5" />
+              <X className="h-4 w-4" />
+              Close
             </button>
           </div>
         </div>
@@ -257,19 +259,21 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
             <table className="w-full border-collapse tabular-nums">
               <thead>
                 <tr className="border-b border-slate-400 text-left">
-                  <th className="py-1">Item</th>
-                  <th className="py-1 text-right">Qty</th>
-                  <th className="py-1 text-right">Rate</th>
-                  <th className="py-1 text-right">Amt</th>
+                  <th className="py-1 pr-2">Item</th>
+                  <th className="w-10 px-1.5 py-1 text-right">Qty</th>
+                  <th className="w-16 px-1.5 py-1 text-right">Rate</th>
+                  <th className="w-20 py-1 pl-1.5 text-right">Amt</th>
                 </tr>
               </thead>
               <tbody>
                 {(bill.items || []).map((item, idx) => (
                   <tr key={idx} className="border-b border-dotted border-slate-200">
-                    <td className="py-1 pr-1">{item.name}</td>
-                    <td className="py-1 text-right">{item.quantity}</td>
-                    <td className="py-1 text-right">{Number(item.price).toFixed(2)}</td>
-                    <td className="py-1 text-right font-semibold">
+                    <td className="py-1 pr-2">{item.name}</td>
+                    <td className="whitespace-nowrap px-1.5 py-1 text-right">{item.quantity}</td>
+                    <td className="whitespace-nowrap px-1.5 py-1 text-right">
+                      {Number(item.price).toFixed(2)}
+                    </td>
+                    <td className="whitespace-nowrap py-1 pl-1.5 text-right font-semibold">
                       {Number(item.amount).toFixed(2)}
                     </td>
                   </tr>
@@ -344,6 +348,7 @@ export default function ReceiptPreviewModal({ bill, shop, prefs, onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

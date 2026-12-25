@@ -101,8 +101,8 @@ export function buildReceiptPdfDataUri({ bill, shop, paperSize = '80mm', qrDataU
   doc.line(margin, y, widthMm - margin, y)
   y += isA4 ? 5 : 3.8
 
-  const qtyX = widthMm - margin - (isA4 ? 56 : paperSize === '58mm' ? 21 : 28)
-  const rateX = widthMm - margin - (isA4 ? 28 : paperSize === '58mm' ? 11 : 14)
+  const qtyX = widthMm - margin - (isA4 ? 62 : paperSize === '58mm' ? 24 : 33)
+  const rateX = widthMm - margin - (isA4 ? 30 : paperSize === '58mm' ? 12 : 17)
   const amtX = widthMm - margin
 
   doc.setFont('helvetica', 'bold')

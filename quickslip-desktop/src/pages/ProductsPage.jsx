@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   CheckCircle2,
   Download,
@@ -375,8 +376,9 @@ export default function ProductsPage({ shop, isAdmin }) {
       </div>
 
       {/* Add / Edit Modal */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+      {showForm &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleSave}
             className="qs-animate-modal w-full max-w-lg space-y-3 rounded-2xl border border-[#E9DFD3] bg-white p-5 shadow-2xl"
@@ -489,7 +491,8 @@ export default function ProductsPage({ shop, isAdmin }) {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

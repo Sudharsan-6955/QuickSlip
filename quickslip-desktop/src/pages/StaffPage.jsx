@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { CheckCircle2, KeyRound, Shield, Sparkles, UserPlus, Users } from 'lucide-react'
 import {
   createStaffAccount,
@@ -170,70 +171,83 @@ export default function StaffPage({ shop }) {
           </div>
         ) : (
           <div className="divide-y divide-[#F1E8DC]">
-            {staffList.map((member) => (
-              <div
-                key={member.id}
-                className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-              >
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-[#141413]">
-                      {member.displayName || member.username}
-                    </span>
-                    <span className="rounded-md bg-[#FBF5EA] px-2 py-0.5 font-mono text-[11px] font-bold text-[#9A6B2F]">
-                      @{member.username}
-                    </span>
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                        member.active
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-rose-50 text-rose-700'
-                      }`}
-                    >
-                      {member.active ? 'Active' : 'Disabled'}
-                    </span>
+            {staffList.map((member) => {
+              const isOwner = member.role === 'admin'
+              const enabled = Boolean(member.isActive)
+              return (
+                <div
+                  key={member.id}
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-extrabold text-[#141413]">
+                        {member.displayName || member.username}
+                      </span>
+                      <span className="rounded-md bg-[#FBF5EA] px-2 py-0.5 font-mono text-[11px] font-bold text-[#9A6B2F]">
+                        @{member.username}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-xs text-stone-500 capitalize">
+                      Role: {member.role} • Created {member.createdAt?.slice(0, 10) || 'Locally'}
+                    </p>
                   </div>
-                  <p className="mt-0.5 text-xs text-stone-500 capitalize">
-                    Role: {member.role} • Created {member.createdAt?.slice(0, 10) || 'Locally'}
-                  </p>
-                </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setResetTarget(member)
-                      setResetForm({ newPassword: '', newPin: '' })
-                    }}
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] px-3 py-1.5 text-xs font-bold text-[#9A6B2F] transition hover:bg-amber-50"
-                  >
-                    <KeyRound className="h-3.5 w-3.5 text-[#EA580C]" />
-                    Reset Password / PIN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      await toggleStaffActive(member.id)
-                      load()
-                    }}
-                    className={`rounded-xl px-3 py-1.5 text-xs font-bold transition ${
-                      member.active
-                        ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
-                        : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                    }`}
-                  >
-                    {member.active ? 'Disable' : 'Enable'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setResetTarget(member)
+                        setResetForm({ newPassword: '', newPin: '' })
+                      }}
+                      className="inline-flex items-center gap-1 rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] px-3 py-1.5 text-xs font-bold text-[#9A6B2F] transition hover:bg-amber-50"
+                    >
+                      <KeyRound className="h-3.5 w-3.5 text-[#EA580C]" />
+                      Reset Password / PIN
+                    </button>
+                    {isOwner ? (
+                      <span className="rounded-xl border border-[#E5D7C6] bg-[#FAF7F2] px-3 py-1.5 text-xs font-bold text-stone-500">
+                        Owner Protected
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          setError('')
+                          try {
+                            await toggleStaffActive(member.id, !enabled)
+                            setNotice(
+                              `${member.displayName || member.username} ${
+                                enabled ? 'disabled' : 'enabled'
+                              }`
+                            )
+                            setTimeout(() => setNotice(''), 2200)
+                            load()
+                          } catch (err) {
+                            setError(typeof err === 'string' ? err : err.message || 'Action failed')
+                          }
+                        }}
+                        className={`rounded-xl px-3.5 py-1.5 text-xs font-extrabold transition ${
+                          enabled
+                            ? 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                            : 'bg-emerald-600 text-white hover:bg-emerald-700'
+                        }`}
+                      >
+                        {enabled ? 'Disable' : 'Enable'}
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
 
       {/* Create Staff Modal */}
-      {showCreate && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+      {showCreate &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleCreate}
             className="qs-animate-modal w-full max-w-md space-y-3 rounded-2xl border border-[#E9DFD3] bg-white p-5 shadow-2xl"
@@ -304,12 +318,14 @@ export default function StaffPage({ shop }) {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Reset Staff Password/PIN Modal */}
-      {resetTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+      {resetTarget &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
           <form
             onSubmit={handleResetCreds}
             className="qs-animate-modal w-full max-w-sm space-y-3 rounded-2xl border border-[#E9DFD3] bg-white p-5 shadow-2xl"
@@ -359,7 +375,8 @@ export default function StaffPage({ shop }) {
               </button>
             </div>
           </form>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )

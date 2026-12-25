@@ -60,6 +60,64 @@ pub fn get_hardware_device_id() -> String {
     format!("WIN-{}", digest[..12].to_uppercase())
 }
 
+fn get_pc_name() -> String {
+    std::env::var("COMPUTERNAME")
+        .or_else(|_| std::env::var("HOSTNAME"))
+        .unwrap_or_else(|_| "WINDOWS-PC".to_string())
+        .trim()
+        .to_string()
+}
+
+fn compute_pc_seal(license_key: &str, bound_device_id: &str, created_at: &str) -> String {
+    let mut hasher = Sha256::new();
+    hasher.update(
+        format!(
+            "quickslip-seal-v2:{}:{}:{}",
+            license_key.trim().to_uppercase(),
+            bound_device_id.trim(),
+            created_at.trim()
+        )
+        .as_bytes(),
+    );
+    hex::encode(hasher.finalize())
+}
+
+fn verify_or_init_pc_seal(conn: &Connection, shop: &Shop) -> Result<(), String> {
+    if shop.license_key == "QS-DEMO-SANDBOX" {
+        return Ok(());
+    }
+    let current_hw = get_hardware_device_id();
+    if shop.bound_device_id != current_hw {
+        return Err(format!(
+            "License Mismatch: This shop ({}) is hardware-locked to device {}, not this PC ({}).",
+            shop.shop_name, shop.bound_device_id, current_hw
+        ));
+    }
+    let seal_key = format!("pc_seal_{}", shop.id);
+    let expected = compute_pc_seal(&shop.license_key, &shop.bound_device_id, &shop.created_at);
+    let stored: Option<String> = conn
+        .query_row(
+            "SELECT value FROM app_settings WHERE key = ?1",
+            [&seal_key],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+
+    match stored {
+        Some(existing) if existing == expected => Ok(()),
+        Some(_) => Err("Security Seal Verification Failed: This database appears copied or altered from another machine.".to_string()),
+        None => {
+            let _ = conn.execute(
+                "INSERT INTO app_settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                params![seal_key, expected],
+            );
+            Ok(())
+        }
+    }
+}
+
 fn hash_secret(secret: &str, existing_salt: Option<&str>) -> String {
     let salt = match existing_salt {
         Some(s) => s.to_string(),
@@ -209,6 +267,7 @@ pub struct StorageInfo {
     pub backup_dir: String,
     pub backup_count: usize,
     pub device_id: String,
+    pub pc_name: String,
 }
 
 // ======================================================
@@ -280,6 +339,7 @@ pub fn get_storage_info(state: State<AppState>) -> StorageInfo {
         backup_dir: state.backup_dir.to_string_lossy().to_string(),
         backup_count,
         device_id: get_hardware_device_id(),
+        pc_name: get_pc_name(),
     }
 }
 
@@ -308,9 +368,7 @@ pub fn get_shops_summary(state: State<AppState>) -> Result<Vec<Shop>, String> {
 pub fn get_shop_by_id(state: State<AppState>, shop_id: i64) -> Result<Shop, String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
     let shop = fetch_shop_by_id(&conn, shop_id)?;
-    if shop.license_key != "QS-DEMO-SANDBOX" && shop.bound_device_id != get_hardware_device_id() {
-        return Err("This QuickSlip database is locked to a different PC hardware ID.".to_string());
-    }
+    verify_or_init_pc_seal(&conn, &shop)?;
     Ok(shop)
 }
 
@@ -392,6 +450,7 @@ pub async fn create_shop_and_admin(
             .json(&serde_json::json!({
                 "licenseKey": clean_license,
                 "deviceId": device_id,
+                "pcName": get_pc_name(),
                 "shopCode": shop_code,
                 "shopName": input.shop_name.trim(),
             }))
@@ -462,6 +521,7 @@ pub async fn create_shop_and_admin(
     tx.commit().map_err(|e| e.to_string())?;
 
     let shop = fetch_shop_by_id(&conn, shop_id)?;
+    let _ = verify_or_init_pc_seal(&conn, &shop);
     let user = conn
         .query_row(
             "SELECT id, shop_id, username, display_name, role, is_active, created_at, updated_at FROM users WHERE id = ?1",
@@ -509,12 +569,7 @@ pub fn login_user(
     }
 
     let shop = fetch_shop_by_id(&conn, user.shop_id)?;
-    if shop.license_key != "QS-DEMO-SANDBOX" && shop.bound_device_id != get_hardware_device_id() {
-        return Err(
-            "License Mismatch: This shop database is bound to a different PC. Please purchase a new license for this computer."
-                .to_string(),
-        );
-    }
+    verify_or_init_pc_seal(&conn, &shop)?;
 
     Ok(AuthResponse { shop, user })
 }
@@ -671,6 +726,12 @@ pub fn toggle_staff_active(
     is_active: bool,
 ) -> Result<SafeUser, String> {
     let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let role: String = conn
+        .query_row("SELECT role FROM users WHERE id = ?1", [user_id], |r| r.get(0))
+        .map_err(|_| "User not found.".to_string())?;
+    if role == "admin" && !is_active {
+        return Err("Shop Admin owner account cannot be disabled.".to_string());
+    }
     let now = Local::now().to_rfc3339();
     conn.execute(
         "UPDATE users SET is_active = ?1, updated_at = ?2 WHERE id = ?3",
@@ -683,6 +744,31 @@ pub fn toggle_staff_active(
         map_user_row,
     )
     .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn verify_admin_password(
+    state: State<AppState>,
+    shop_id: i64,
+    password: String,
+) -> Result<bool, String> {
+    let conn = state.db.lock().map_err(|e| e.to_string())?;
+    let mut stmt = conn
+        .prepare(
+            "SELECT password_hash FROM users WHERE shop_id = ?1 AND role = 'admin' AND is_active = 1",
+        )
+        .map_err(|e| e.to_string())?;
+    let hashes = stmt
+        .query_map([shop_id], |r| r.get::<_, String>(0))
+        .map_err(|e| e.to_string())?;
+    for h in hashes {
+        if let Ok(pass_hash) = h {
+            if verify_secret(&password, &pass_hash) {
+                return Ok(true);
+            }
+        }
+    }
+    Ok(false)
 }
 
 // ======================================================

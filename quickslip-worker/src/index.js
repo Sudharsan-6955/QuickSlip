@@ -97,6 +97,22 @@ function hasLiveRazorpayKeys(env) {
   )
 }
 
+async function ensureSecurityTables(db) {
+  await db
+    .prepare(
+      `CREATE TABLE IF NOT EXISTS license_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        licenseKey TEXT NOT NULL,
+        deviceId TEXT NOT NULL,
+        pcName TEXT NOT NULL DEFAULT '',
+        shopName TEXT NOT NULL DEFAULT '',
+        outcome TEXT NOT NULL,
+        createdAt TEXT NOT NULL
+      )`
+    )
+    .run()
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url)
@@ -379,6 +395,7 @@ export default {
         const body = await request.json()
         const cleanKey = String(body?.licenseKey || '').trim().toUpperCase()
         const cleanDevice = String(body?.deviceId || '').trim()
+        const pcName = String(body?.pcName || '').trim()
         const shopCode = body?.shopCode || null
         const shopName = body?.shopName || null
 
@@ -389,6 +406,8 @@ export default {
             cors
           )
         }
+
+        await ensureSecurityTables(env.DB)
 
         const row = await env.DB.prepare('SELECT * FROM licenses WHERE licenseKey = ?')
           .bind(cleanKey)
@@ -407,19 +426,35 @@ export default {
           return jsonResponse({ valid: false, message: 'This License ID is suspended.' }, 403, cors)
         }
 
+        const now = new Date().toISOString()
+
         if (row.boundDeviceId) {
           const sameDevice = row.boundDeviceId === cleanDevice
           const sameShop = !shopCode || !row.boundShopCode || row.boundShopCode === shopCode
           if (!sameDevice || !sameShop) {
+            await env.DB.prepare(
+              `INSERT INTO license_events (licenseKey, deviceId, pcName, shopName, outcome, createdAt)
+               VALUES (?, ?, ?, ?, 'BLOCKED_OTHER_PC', ?)`
+            )
+              .bind(cleanKey, cleanDevice, pcName, shopName || '', now)
+              .run()
+
             return jsonResponse(
               {
                 valid: false,
-                message: `This License ID (${cleanKey}) is already bound to "${row.boundShopName || row.shopName}". Each license allows only 1 PC & 1 shop — please purchase a new license.`,
+                message: `SECURITY BLOCK: License ${cleanKey} is already permanently bound to "${row.boundShopName || row.shopName}" (${row.boundDeviceId}). Copying to PC "${pcName || cleanDevice}" is not permitted.`,
               },
               403,
               cors
             )
           }
+          await env.DB.prepare(
+            `INSERT INTO license_events (licenseKey, deviceId, pcName, shopName, outcome, createdAt)
+             VALUES (?, ?, ?, ?, 'ACTIVATED_MATCH', ?)`
+          )
+            .bind(cleanKey, cleanDevice, pcName, shopName || row.shopName, now)
+            .run()
+
           return jsonResponse(
             {
               valid: true,
@@ -436,11 +471,17 @@ export default {
           )
         }
 
-        const now = new Date().toISOString()
         await env.DB.prepare(
           `UPDATE licenses SET boundDeviceId = ?, boundShopCode = ?, boundShopName = ?, activatedAt = ? WHERE id = ?`
         )
           .bind(cleanDevice, shopCode, shopName || row.shopName, now, row.id)
+          .run()
+
+        await env.DB.prepare(
+          `INSERT INTO license_events (licenseKey, deviceId, pcName, shopName, outcome, createdAt)
+           VALUES (?, ?, ?, ?, 'ACTIVATED', ?)`
+        )
+          .bind(cleanKey, cleanDevice, pcName, shopName || row.shopName, now)
           .run()
 
         return jsonResponse(
@@ -604,7 +645,117 @@ export default {
     }
 
     // --------------------------------------------------
-    // 5. CHECK LICENSE STATUS
+    // 6. ADMIN AUDIT & REGISTERED PC VERIFICATION
+    // --------------------------------------------------
+    if (url.pathname === '/api/license/audit' && request.method === 'POST') {
+      try {
+        await ensureSecurityTables(env.DB)
+        const body = await request.json()
+        const cleanKey = String(body?.licenseKey || '').trim().toUpperCase()
+        const cleanDevice = String(body?.deviceId || '').trim()
+        const pcName = String(body?.pcName || '').trim()
+        const shopName = String(body?.shopName || '').trim()
+
+        if (!cleanKey || !cleanDevice) {
+          return jsonResponse(
+            { authorized: false, message: 'License Key and Device ID required.' },
+            400,
+            cors
+          )
+        }
+
+        const row = await env.DB.prepare('SELECT * FROM licenses WHERE licenseKey = ?')
+          .bind(cleanKey)
+          .first()
+        if (!row) {
+          return jsonResponse(
+            { authorized: false, message: 'License ID not found on QuickSlip Server.' },
+            404,
+            cors
+          )
+        }
+
+        const now = new Date().toISOString()
+
+        if (row.boundDeviceId && row.boundDeviceId !== cleanDevice) {
+          await env.DB.prepare(
+            `INSERT INTO license_events (licenseKey, deviceId, pcName, shopName, outcome, createdAt)
+             VALUES (?, ?, ?, ?, 'BLOCKED_OTHER_PC', ?)`
+          )
+            .bind(cleanKey, cleanDevice, pcName, shopName, now)
+            .run()
+
+          return jsonResponse(
+            {
+              authorized: false,
+              message: `SECURITY ALERT: This License ID belongs to PC "${row.boundDeviceId}", NOT this PC ("${pcName || cleanDevice}").`,
+            },
+            403,
+            cors
+          )
+        }
+
+        // If unbound on server (e.g. legacy pre-server activation) bind now cleanly
+        if (!row.boundDeviceId) {
+          await env.DB.prepare(
+            `UPDATE licenses SET boundDeviceId = ?, boundShopName = ?, activatedAt = ? WHERE id = ?`
+          )
+            .bind(cleanDevice, shopName || row.shopName, now, row.id)
+            .run()
+        }
+
+        // Ensure owner PC Name is recorded in license_events
+        const existingPcEvent = await env.DB.prepare(
+          `SELECT id FROM license_events WHERE licenseKey = ? AND deviceId = ? AND pcName != '' LIMIT 1`
+        )
+          .bind(cleanKey, cleanDevice)
+          .first()
+        if (!existingPcEvent && pcName) {
+          await env.DB.prepare(
+            `INSERT INTO license_events (licenseKey, deviceId, pcName, shopName, outcome, createdAt)
+             VALUES (?, ?, ?, ?, 'VERIFIED_OWNER_PC', ?)`
+          )
+            .bind(cleanKey, cleanDevice, pcName, shopName || row.shopName, now)
+            .run()
+        }
+
+        const eventsRes = await env.DB.prepare(
+          `SELECT deviceId, pcName, shopName, outcome, createdAt
+           FROM license_events WHERE licenseKey = ? ORDER BY id DESC LIMIT 12`
+        )
+          .bind(cleanKey)
+          .all()
+
+        const events = eventsRes?.results || []
+        const ownerEvent = events.find((e) => e.deviceId === cleanDevice && e.pcName)
+        const blockedAttempts = events.filter((e) => e.outcome === 'BLOCKED_OTHER_PC')
+
+        return jsonResponse(
+          {
+            authorized: true,
+            registeredPcName: ownerEvent?.pcName || pcName || 'Registered PC',
+            boundDeviceId: row.boundDeviceId || cleanDevice,
+            boundShopName: row.boundShopName || row.shopName,
+            ownerName: row.ownerName,
+            status: row.status,
+            activatedAt: row.activatedAt || now,
+            blockedAttemptsCount: blockedAttempts.length,
+            events,
+          },
+          200,
+          cors
+        )
+      } catch (err) {
+        return jsonResponse(
+          { authorized: false, message: err.message || 'Audit check failed.' },
+          500,
+          cors
+        )
+      }
+    }
+
+    // --------------------------------------------------
+    // 7. CHECK LICENSE STATUS
     // --------------------------------------------------
     if (url.pathname.startsWith('/api/license/status/') && request.method === 'GET') {
       const cleanKey = decodeURIComponent(url.pathname.replace('/api/license/status/', ''))

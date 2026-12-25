@@ -57,8 +57,8 @@ export default function DashboardPage({ shop, user, onNavigate }) {
     <div className="qs-animate-page space-y-5">
       {/* Greeting Banner matching Reference */}
       <section className="relative overflow-hidden rounded-2xl border border-[#E9DFD3] bg-white p-6 shadow-xs">
-        <div className="pointer-events-none absolute -right-14 -top-14 h-52 w-52 rounded-full border-[18px] border-[#F6ECDE]" />
-        <div className="relative flex flex-wrap items-center justify-between gap-4">
+        <div className="pointer-events-none absolute -right-14 -top-14 z-0 h-52 w-52 rounded-full border-[18px] border-[#F6ECDE] opacity-60" />
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-[#FBF5EA] px-3 py-1 text-[11px] font-bold text-[#9A6B2F]">
               <Sparkles className="h-3.5 w-3.5 text-[#EA580C]" />
@@ -95,8 +95,8 @@ export default function DashboardPage({ shop, user, onNavigate }) {
       {/* 3 Reference KPI Stat Cards */}
       <section className="qs-stagger-1 grid gap-4 md:grid-cols-3">
         <div className="relative overflow-hidden rounded-2xl border border-[#E9DFD3] bg-white p-5 shadow-xs transition hover:border-orange-200">
-          <div className="pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full bg-[#FBF5EA]" />
-          <div className="flex items-center justify-between">
+          <div className="pointer-events-none absolute -right-6 -top-6 z-0 h-20 w-20 rounded-full bg-[#FBF5EA] opacity-55" />
+          <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-orange-50 text-[#EA580C]">
                 <IndianRupee className="h-4 w-4" />
@@ -109,18 +109,18 @@ export default function DashboardPage({ shop, user, onNavigate }) {
               Today
             </span>
           </div>
-          <div className="mt-4 text-3xl font-extrabold tracking-tight text-[#141413] tabular-nums">
+          <div className="relative z-10 mt-4 text-3xl font-extrabold tracking-tight text-[#141413] tabular-nums">
             {loading ? '...' : formatINR(todaySales)}
           </div>
-          <div className="mt-2 flex items-center gap-1.5 text-xs text-stone-500">
+          <div className="relative z-10 mt-2 flex items-center gap-1.5 text-xs text-stone-500">
             <TrendingUp className="h-3.5 w-3.5 text-[#EA580C]" />
             <span>Total completed sales today</span>
           </div>
         </div>
 
         <div className="relative overflow-hidden rounded-2xl border border-[#E9DFD3] bg-white p-5 shadow-xs transition hover:border-amber-300">
-          <div className="pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full bg-amber-50" />
-          <div className="flex items-center justify-between">
+          <div className="pointer-events-none absolute -right-6 -top-6 z-0 h-20 w-20 rounded-full bg-amber-50 opacity-55" />
+          <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-50 text-[#9A6B2F]">
                 <Receipt className="h-4 w-4" />
@@ -133,10 +133,10 @@ export default function DashboardPage({ shop, user, onNavigate }) {
               {todayBills.length} bills
             </span>
           </div>
-          <div className="mt-4 text-3xl font-extrabold tracking-tight text-[#141413] tabular-nums">
+          <div className="relative z-10 mt-4 text-3xl font-extrabold tracking-tight text-[#141413] tabular-nums">
             {loading ? '...' : todayBills.length}
           </div>
-          <div className="mt-2 text-xs text-stone-500">
+          <div className="relative z-10 mt-2 text-xs text-stone-500">
             Billing activity recorded today
           </div>
         </div>
@@ -146,8 +146,8 @@ export default function DashboardPage({ shop, user, onNavigate }) {
           onClick={() => onNavigate('products')}
           className="relative overflow-hidden rounded-2xl border border-[#E9DFD3] bg-white p-5 text-left shadow-xs transition hover:border-[#EA580C]/40"
         >
-          <div className="pointer-events-none absolute -right-5 -top-5 h-20 w-20 rounded-full bg-[#F5EFE6]" />
-          <div className="flex items-center justify-between">
+          <div className="pointer-events-none absolute -right-6 -top-6 z-0 h-20 w-20 rounded-full bg-[#F5EFE6] opacity-55" />
+          <div className="relative z-10 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#141413] text-white">
                 <Package className="h-4 w-4" />
@@ -160,10 +160,10 @@ export default function DashboardPage({ shop, user, onNavigate }) {
               <ArrowUpRight className="h-3.5 w-3.5" />
             </span>
           </div>
-          <div className="mt-4 text-3xl font-extrabold tracking-tight text-[#141413] tabular-nums">
+          <div className="relative z-10 mt-4 text-3xl font-extrabold tracking-tight text-[#141413] tabular-nums">
             {loading ? '...' : productsCount}
           </div>
-          <div className="mt-2 text-xs text-stone-500">
+          <div className="relative z-10 mt-2 text-xs text-stone-500">
             Products available for rapid billing
           </div>
         </button>

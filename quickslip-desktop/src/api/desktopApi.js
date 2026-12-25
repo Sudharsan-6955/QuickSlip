@@ -3,7 +3,7 @@ import { open, save } from '@tauri-apps/plugin-dialog'
 import { check } from '@tauri-apps/plugin-updater'
 import { relaunch } from '@tauri-apps/plugin-process'
 
-export const APP_VERSION = '1.0.4'
+export const APP_VERSION = '1.0.5'
 
 export const isTauri = () => typeof window !== 'undefined' && Boolean(window.__TAURI_INTERNALS__)
 export const WEBSITE_URL = import.meta.env.VITE_WEBSITE_URL || 'http://localhost:5174'
@@ -16,6 +16,7 @@ export const getStorageInfo = async () => {
       backupDir: 'N/A in browser preview',
       backupCount: 0,
       deviceId: 'BROWSER-PREVIEW',
+      pcName: 'BROWSER-PREVIEW',
     }
   }
   return invoke('get_storage_info')
@@ -86,7 +87,25 @@ export const createStaffAccount = async (shopId, { username, displayName, passwo
 }
 
 export const toggleStaffActive = async (userId, isActive) => {
-  return invoke('toggle_staff_active', { userId: Number(userId), isActive })
+  return invoke('toggle_staff_active', { userId: Number(userId), isActive: Boolean(isActive) })
+}
+
+export const verifyAdminPassword = async (shopId, password) => {
+  if (!isTauri()) return true
+  return invoke('verify_admin_password', { shopId: Number(shopId), password })
+}
+
+export const auditLicenseSecurity = async ({ licenseKey, deviceId, pcName, shopName }) => {
+  const resp = await fetch(`${LICENSE_SERVER_URL}/api/license/audit`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ licenseKey, deviceId, pcName, shopName }),
+  })
+  const data = await resp.json().catch(() => ({}))
+  if (!resp.ok && !data.message) {
+    throw new Error('Could not reach QuickSlip security server.')
+  }
+  return { ok: resp.ok, status: resp.status, ...data }
 }
 
 export const getProductsByShop = async (shopId) => {
